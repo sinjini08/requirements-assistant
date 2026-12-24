@@ -2,6 +2,10 @@
 
 Turns messy client meeting notes into sourced requirements, tests and open questions.
 
+**Try it:** https://requirements-assistant-production.up.railway.app (choose "Use sample notes")
+
+**How well it works:** see [RESULTS.md](RESULTS.md) for the scores, what went wrong and what was fixed.
+
 ## Run it
 
 ```bash
