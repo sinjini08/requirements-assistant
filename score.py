@@ -4,12 +4,16 @@
     .venv/bin/python score.py --runs 1    quicker and cheaper
     .venv/bin/python score.py --sample clinic_reminders
 
+To score another model, set OPENAI_MODEL in .env, or run the "Score a model" workflow on GitHub.
+
 There is no AI in the scoring itself. A need counts as found when the AI quotes the same
 place in the notes that you did, so the same AI output always gets the same score.
 """
 
 import argparse
+import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,6 +46,7 @@ class Result:
     found: list[tuple[Need, CheckedRequirement]]
     missed: list[Need]
     extra: list[CheckedRequirement]
+    seconds: float = 0
 
     @property
     def status_right(self) -> int:
@@ -113,8 +118,11 @@ def compare(needs: list[Need], requirements: list[CheckedRequirement], notes: st
 
 
 def run_once(needs: list[Need], notes: str) -> tuple[Result, list[str]]:
+    start = time.monotonic()
     checked, _, _ = finish(analyze_notes(notes), notes)
-    return compare(needs, checked, notes), find_skipped_lines(notes, [q for r in checked for q in quotes_of(r)])
+    result = compare(needs, checked, notes)
+    result.seconds = time.monotonic() - start
+    return result, find_skipped_lines(notes, [q for r in checked for q in quotes_of(r)])
 
 
 def percent(part: int, whole: int) -> str:
@@ -174,12 +182,13 @@ def main() -> None:
 
     found = sum(len(r.found) for r in every_run)
     needed = found + sum(len(r.missed) for r in every_run)
-    print(f"\nSCORE over {len(samples)} sample(s), {runs} run(s) each")
+    print(f"\nSCORE for {os.getenv('OPENAI_MODEL') or 'gpt-4.1'} over {len(samples)} sample(s), {runs} run(s) each")
     print(f"  Needs found:   {percent(found, needed)}")
     print(f"  Status right:  {percent(sum(r.status_right for r in every_run), found)} of those found")
     print(f"  Too sure:      {percent(sum(r.too_sure for r in every_run), found)}, said ready when you had a question")
     print(f"  Too cautious:  {percent(sum(r.too_cautious for r in every_run), found)}, asked when you said ready")
     print(f"  Extra:         {sum(len(r.extra) for r in every_run)} requirement(s) not in your keys")
+    print(f"  Time:          {sum(r.seconds for r in every_run) / len(every_run):.0f} seconds per analysis")
 
 
 if __name__ == "__main__":

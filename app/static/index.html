@@ -26,7 +26,7 @@
       <p class="lead">Paste notes from a client meeting. You get what is ready to build, what contradicts itself, and what to ask before anyone starts.</p>
       <form id="form">
         <label for="notes">Meeting notes</label>
-        <textarea id="notes" rows="12" placeholder="Clients keep calling about fees. Make the statement clearer…"></textarea>
+        <textarea id="notes" rows="8" placeholder="Clients keep calling about fees. Make the statement clearer…"></textarea>
         <p class="error" id="error" role="alert" hidden></p>
         <div class="actions">
           <button class="primary" id="analyze" type="submit">Analyze notes</button>
@@ -34,6 +34,12 @@
         </div>
         <p class="hint">Use made up notes only. They are sent to OpenAI and saved here. Only this browser can open them again.</p>
       </form>
+      <h2 class="get">What you get back</h2>
+      <div class="preview">
+        <div class="clash"><strong>Contradictions</strong>“Email only” or “keep sending paper”? Two people asked for opposite things.</div>
+        <div class="ask"><strong>Needs an answer</strong>“Send it faster” becomes “How many days after period end?”</div>
+        <div class="ready"><strong>Ready to build</strong>“Keep a copy for 7 years” is clear, and comes with a way to test it.</div>
+      </div>
     </section>
 
     <!-- Screen 2: results -->
@@ -45,6 +51,7 @@
         <div class="actions">
           <button class="primary" id="copy" type="button">Copy questions for the client</button>
           <button class="quiet" id="open-replies" type="button" aria-expanded="false" aria-controls="replies-form">Add client replies</button>
+          <button class="quiet" id="download" type="button">Download spreadsheet</button>
           <a class="quiet" href="#">Analyze new notes</a>
         </div>
         <p class="round" id="round" hidden></p>
@@ -74,6 +81,7 @@
       </div>
     </section>
   </main>
+  <footer>Built by <a href="https://github.com/sinjini08">Sinjini Bhattacharjee</a> with Python, FastAPI, PostgreSQL and Docker.</footer>
   <p class="sr-only" id="announce" role="status"></p>
   <script src="/app.js"></script>
 </body>

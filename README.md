@@ -6,6 +6,18 @@ Turns messy client meeting notes into sourced requirements, tests and open quest
 
 **How well it works:** see [RESULTS.md](RESULTS.md) for the scores, what went wrong and what was fixed.
 
+```mermaid
+flowchart LR
+  A[Meeting notes] --> B[AI finds the needs]
+  B --> C[Python rules check every quote]
+  C --> D[AI shortens the wording]
+  D --> E[Python rules accept or refuse]
+  E --> F[(PostgreSQL)]
+  F --> G[Results page and spreadsheet]
+```
+
+The AI suggests. Plain Python decides what counts as ready, so the same input always gets the same decision.
+
 ## Run it
 
 ```bash
@@ -20,6 +32,8 @@ Then open http://127.0.0.1:8001
 
 1. Copy `.env.example` to `.env` and add your OpenAI key.
 2. Open http://127.0.0.1:8001, choose "Use sample notes", or paste your own and choose "Analyze notes".
+
+"Download spreadsheet" saves the results as a CSV file that opens in Excel or Google Sheets.
 
 Or from a second terminal:
 
@@ -53,6 +67,9 @@ Each sample in `samples/` has an answer key, written by a person and not by AI.
 
 It prints how many needs the AI found, whether it judged each one correctly (ready, ask or conflict), and anything extra it added.
 
+To compare models without putting a key on your computer, add `OPENAI_API_KEY` under Settings, Secrets
+and variables, Actions. Then open the Actions tab, choose "Score a model" and enter a model name.
+
 ## Two AI steps
 
 1. The first call finds the needs, and fixed rules in `app/checks.py` decide what is ready.
@@ -74,7 +91,8 @@ Each card shows the question next to the client's words so a person can check.
 
 - There is no login. A random cookie ties each analysis to the browser that made it.
 - AI use is capped per browser (6 an hour, 15 a day), per network (20 an hour) and in total (100 a day). See `.env.example` to change the caps.
-- GitHub Actions runs the tests and builds the Docker image on every push.
+- GitHub Actions runs the tests, then builds and starts the Docker image, on every push to main.
+- Railway is set to wait for those checks, then builds the same Dockerfile and moves traffic over once `/health` answers.
 
 ```bash
 docker build -t requirements-assistant .

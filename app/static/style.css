@@ -55,12 +55,20 @@ button, a.quiet { font: 700 1rem/1.2 var(--body); border-radius: 8px; padding: 0
 .quiet { background: transparent; color: var(--ink); border: 1px solid #8a96aa; }
 .quiet:hover { background: var(--paper); }
 
+/* A taste of the three results, on the first screen. */
+.get { margin: 2.25rem 0 0.8rem; font-size: 1.05rem; }
+.preview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.preview div { background: var(--tint); border-radius: 8px; padding: 0.9rem 1rem 1rem; font-size: 0.95rem; line-height: 1.45; }
+.preview strong { display: block; margin-bottom: 0.3rem; font: 700 1.05rem/1.2 var(--display); }
+footer { padding: 0 clamp(1rem, 4vw, 3rem) 2rem; text-align: center; color: var(--soft); font-size: 0.95rem; }
+footer a { color: inherit; }
+
 .summary { margin-bottom: 1.75rem; }
 #replies-form { margin-top: 1.5rem; max-width: 46rem; }
 .round { margin-top: 1rem; }
 .round a { color: inherit; }
 .columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
-aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; padding: 2px; }
+aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 2px; }
 .paper { margin-top: 0.75rem; background: var(--paper); border-radius: 8px; padding: 1.4rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
 .paper mark { cursor: pointer; }
 .paper mark.on { box-shadow: 0 0 0 2px var(--ink); }
@@ -129,6 +137,9 @@ summary:hover h3, summary:hover .more { text-decoration: underline; }
   #show-notes { display: block; margin-bottom: 1.25rem; }
 }
 @media (max-width: 34rem) {
+  .preview { grid-template-columns: minmax(0, 1fr); }
+  .summary > .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .summary > .actions > * { padding: 0.7rem 0.6rem; text-align: center; }
   .versus { flex-direction: column; gap: 0.4rem; }
   .counts button { padding: 0.6rem; font-size: 0.9rem; }
 }

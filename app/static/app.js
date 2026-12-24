@@ -228,6 +228,7 @@ function showResults(analysis, path) {
   $("headline").textContent = headlineFor(analysis);
   $("copy").hidden = !analysis.open_items.length;
   $("copy").textContent = "Copy questions for the client";
+  $("download").hidden = !analysis.requirements.length;
 
   const totals = {};
   const groups = GROUPS.map(({ status, heading }) => {
@@ -288,6 +289,41 @@ $("copy").onclick = async () => {
   }
   $("announce").textContent = $("copy").textContent;
   setTimeout(() => ($("copy").textContent = "Copy questions for the client"), 2500);
+};
+
+// ---------- The spreadsheet ----------
+
+// One cell. Quotes are doubled, and a leading = + - or @ is defused so Excel can't run it as a formula.
+function cell(value) {
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function toSpreadsheet({ requirements, conflicts }) {
+  const names = { clash: "Contradiction", ask: "Needs an answer", ready: "Ready to build", dropped: "Dropped" };
+  const rows = [["Status", "Requirement", "Client's words", "Ask the client", "How to test it", "Settle later", "Depends on"]];
+  for (const { status } of GROUPS) {
+    for (const r of requirements.filter((r) => statusOf(r) === status)) {
+      const settle = conflicts.filter((c) => c.requirement_titles.includes(r.title)).map((c) => c.question || c.explanation);
+      rows.push([
+        names[status],
+        r.title,
+        r.source_found ? [r.source_quote, ...r.more_quotes].join("\n") : "The quote is not in the notes. Check this one.",
+        [...settle, ...r.questions].join("\n"),
+        r.test ?? "",
+        r.minor_questions.join("\n"),
+        r.dependencies.join("\n"),
+      ]);
+    }
+  }
+  return rows.map((row) => row.map(cell).join(",")).join("\r\n");
+}
+
+$("download").onclick = () => {
+  // The first character tells Excel the file is UTF-8, so accents and curly quotes survive.
+  const url = URL.createObjectURL(new Blob(["\ufeff" + toSpreadsheet(current)], { type: "text/csv" }));
+  el("a", { href: url, download: "requirements.csv" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 // ---------- Pasting notes ----------

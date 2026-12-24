@@ -3,6 +3,8 @@
 The AI is faked and the database is a temporary one in memory, so these are free and safe to run.
 """
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -227,3 +229,26 @@ def test_answer_key_mistakes_are_explained(old, new, message):
 
 def test_empty_answer_key_is_allowed():
     assert score.read_answers("# only comments\n", NOTES_WITH_KEY) == []
+
+
+def test_only_older_models_get_a_temperature(monkeypatch):
+    # Newer models refuse the setting, so sending it would break every analysis.
+    sent = []
+
+    class FakeOpenAI:
+        def __init__(self, **_):
+            self.chat = self.completions = self
+
+        def parse(self, **settings):
+            sent.append(settings)
+            message = SimpleNamespace(parsed="ok")
+            return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    monkeypatch.setattr(analyzer, "load_dotenv", lambda **_: None)
+    monkeypatch.setattr(analyzer, "OpenAI", FakeOpenAI)
+    monkeypatch.setenv("OPENAI_API_KEY", "fake")
+    for model in ("gpt-4.1", "gpt-6-luna"):
+        monkeypatch.setenv("OPENAI_MODEL", model)
+        analyzer.ask_ai("prompt", "notes", dict)
+    assert sent[0]["temperature"] == 0
+    assert "temperature" not in sent[1]

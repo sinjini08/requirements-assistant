@@ -1,0 +1,35 @@
+# Scores a model against the answer keys. Runs only when someone presses "Run workflow",
+# because it makes real AI calls. Needs the repository secret OPENAI_API_KEY.
+name: Score a model
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: OpenAI model to score
+        default: gpt-4.1
+        required: true
+      runs:
+        description: Times to run each sample
+        default: "3"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python score.py --runs "$RUNS"
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ inputs.model }}
+          RUNS: ${{ inputs.runs }}

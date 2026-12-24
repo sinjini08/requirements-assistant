@@ -132,16 +132,19 @@ def ask_ai(prompt: str, text: str, shape: type):
     if not api_key:
         raise MissingKeyError("No OpenAI key found. Add OPENAI_API_KEY to your .env file.")
 
+    model = os.getenv("OPENAI_MODEL") or "gpt-4.1"
+    # 0 keeps answers as steady as possible, which makes scoring fairer. Newer models set their own.
+    settings = {"temperature": 0} if model.startswith("gpt-4") else {}
     client = OpenAI(api_key=api_key, timeout=60)
     try:
         reply = client.chat.completions.parse(
-            model=os.getenv("OPENAI_MODEL") or "gpt-4.1",
-            temperature=0,  # keeps answers as steady as possible, which makes scoring fairer
+            model=model,
             messages=[
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": text},
             ],
             response_format=shape,  # the reply must match this shape
+            **settings,
         )
     except AuthenticationError as error:
         raise AIFailedError("OpenAI rejected the key. Check OPENAI_API_KEY in your .env file.") from error
