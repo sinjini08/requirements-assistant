@@ -94,3 +94,23 @@ What still goes wrong:
 - All three samples were used while making changes, so none of this is a test on unseen notes.
 - The author's 401(k) statuses were written after seeing the app's output for those notes, so that
   perfect score is weaker evidence than the other two.
+
+## Choosing a replacement model (2026-12-24, 3 runs of each sample)
+
+OpenAI retires gpt-4.1 on January 14, 2027, so the possible replacements were scored before it goes.
+
+| | gpt-4.1 | gpt-6-luna, low effort | gpt-6-luna, default effort | gpt-6-sol, low effort | gpt-6.1-sol, low effort |
+|---|---|---|---|---|---|
+| Needs found | 63 of 63 | 63 of 63 | 62 of 63 | 63 of 63 | 63 of 63 |
+| Status right | 79% | 79% | 77% | 78% | 67% |
+| Too sure | 6% | 10% | 10% | 10% | 10% |
+| Seconds per analysis | 8 | 16 | 30 | 13 | 38 |
+
+**Decision:** keep gpt-4.1 while it lasts, because it is the fastest and the least often too sure. When it
+is retired, gpt-6-luna on low effort takes over by itself. More thinking made it slower, not better.
+
+**What the scores hide:** on the clinic notes, every newer model said that texting "every patient" clashes
+with calling the patients who asked not to be texted. The answer key does not count that as a
+conflict, but it is a fair point, and a good question for the client.
+
+**Not scored:** how well each model handles the client replies step.
