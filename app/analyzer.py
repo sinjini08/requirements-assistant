@@ -3,10 +3,14 @@
 import os
 
 from dotenv import load_dotenv
-from openai import AuthenticationError, OpenAI, OpenAIError
+from openai import AuthenticationError, NotFoundError, OpenAI, OpenAIError
 from pydantic import ValidationError
 
 from app.schemas import AIResult, RepliesResult, TidyResult
+
+MODEL = "gpt-4.1"
+# OpenAI retires gpt-4.1 on January 14, 2027. From then on this one answers. It scored the same: see RESULTS.md.
+BACKUP_MODEL = "gpt-6-luna"
 
 PROMPT = """You are a careful business analyst. Turn the client meeting notes into requirements.
 
@@ -124,6 +128,13 @@ def read_replies(description: str) -> RepliesResult:
     return ask_ai(REPLIES_PROMPT, description, RepliesResult)
 
 
+def settings_for(model: str) -> dict:
+    if model.startswith("gpt-4"):
+        return {"temperature": 0}  # keeps answers as steady as possible, which makes scoring fairer
+    # Newer models refuse a temperature. They think before answering, and "low" keeps that short.
+    return {"reasoning_effort": os.getenv("OPENAI_EFFORT") or "low"}
+
+
 def ask_ai(prompt: str, text: str, shape: type):
     """Sends one request to OpenAI and returns the answer in the given shape."""
     # Read .env on every call, so a newly added key works without a restart.
@@ -132,23 +143,23 @@ def ask_ai(prompt: str, text: str, shape: type):
     if not api_key:
         raise MissingKeyError("No OpenAI key found. Add OPENAI_API_KEY to your .env file.")
 
-    model = os.getenv("OPENAI_MODEL") or "gpt-4.1"
-    if model.startswith("gpt-4"):
-        settings = {"temperature": 0}  # keeps answers as steady as possible, which makes scoring fairer
-    else:
-        # Newer models refuse a temperature. They think before answering, and "low" keeps that short.
-        settings = {"reasoning_effort": os.getenv("OPENAI_EFFORT") or "low"}
     client = OpenAI(api_key=api_key, timeout=60)
-    try:
-        reply = client.chat.completions.parse(
-            model=model,
-            messages=[
-                {"role": "system", "content": prompt},
-                {"role": "user", "content": text},
-            ],
-            response_format=shape,  # the reply must match this shape
-            **settings,
+    messages = [{"role": "system", "content": prompt}, {"role": "user", "content": text}]
+
+    def send(model: str):
+        # response_format means the reply must match the given shape.
+        return client.chat.completions.parse(
+            model=model, messages=messages, response_format=shape, **settings_for(model)
         )
+
+    try:
+        chosen = os.getenv("OPENAI_MODEL")
+        try:
+            reply = send(chosen or MODEL)
+        except NotFoundError:  # the model has been retired
+            if chosen:
+                raise  # someone picked this model on purpose, so say it failed instead of swapping it
+            reply = send(BACKUP_MODEL)
     except AuthenticationError as error:
         raise AIFailedError("OpenAI rejected the key. Check OPENAI_API_KEY in your .env file.") from error
     except (OpenAIError, ValidationError) as error:

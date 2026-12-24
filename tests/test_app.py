@@ -5,8 +5,10 @@ The AI is faked and the database is a temporary one in memory, so these are free
 
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from openai import NotFoundError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -231,25 +233,54 @@ def test_empty_answer_key_is_allowed():
     assert score.read_answers("# only comments\n", NOTES_WITH_KEY) == []
 
 
-def test_only_older_models_get_a_temperature(monkeypatch):
-    # Newer models refuse the setting, so sending it would break every analysis.
-    sent = []
+class FakeOpenAI:
+    """Remembers what it was sent, and refuses any model in `retired`."""
 
-    class FakeOpenAI:
-        def __init__(self, **_):
-            self.chat = self.completions = self
+    sent: list[dict] = []
+    retired: set[str] = set()
 
-        def parse(self, **settings):
-            sent.append(settings)
-            message = SimpleNamespace(parsed="ok")
-            return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+    def __init__(self, **_):
+        self.chat = self.completions = self
 
+    def parse(self, **request):
+        self.sent.append(request)
+        if request["model"] in self.retired:
+            reply = httpx.Response(404, request=httpx.Request("POST", "https://example.com"))
+            raise NotFoundError("retired", response=reply, body=None)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed="ok"))])
+
+
+@pytest.fixture
+def fake_openai(monkeypatch):
     monkeypatch.setattr(analyzer, "load_dotenv", lambda **_: None)
     monkeypatch.setattr(analyzer, "OpenAI", FakeOpenAI)
+    monkeypatch.setattr(FakeOpenAI, "sent", [])
+    monkeypatch.setattr(FakeOpenAI, "retired", set())
     monkeypatch.setenv("OPENAI_API_KEY", "fake")
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_EFFORT", raising=False)
+    return FakeOpenAI
+
+
+def test_only_older_models_get_a_temperature(fake_openai, monkeypatch):
+    # Newer models refuse the setting, so sending it would break every analysis.
     for model in ("gpt-4.1", "gpt-6-luna"):
         monkeypatch.setenv("OPENAI_MODEL", model)
         analyzer.ask_ai("prompt", "notes", dict)
-    assert sent[0]["temperature"] == 0
-    assert "temperature" not in sent[1]
-    assert sent[1]["reasoning_effort"] == "low"
+    assert fake_openai.sent[0]["temperature"] == 0
+    assert "temperature" not in fake_openai.sent[1]
+    assert fake_openai.sent[1]["reasoning_effort"] == "low"
+
+
+def test_backup_model_answers_when_the_main_one_is_retired(fake_openai):
+    fake_openai.retired = {analyzer.MODEL}
+    assert analyzer.ask_ai("prompt", "notes", dict) == "ok"
+    assert [r["model"] for r in fake_openai.sent] == [analyzer.MODEL, analyzer.BACKUP_MODEL]
+
+
+def test_a_model_chosen_on_purpose_is_never_swapped(fake_openai, monkeypatch):
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-old")
+    fake_openai.retired = {"gpt-old"}
+    with pytest.raises(analyzer.AIFailedError):
+        analyzer.ask_ai("prompt", "notes", dict)
+    assert len(fake_openai.sent) == 1
