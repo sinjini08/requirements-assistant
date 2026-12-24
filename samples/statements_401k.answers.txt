@@ -29,15 +29,19 @@ STATUS: ready
 NEED:   Send statements by email only
 QUOTE:  send every statement by email only
 STATUS: conflict
+ASK:    To Dana and Priya together: which one should we follow? Then, who gets paper and who gets email?
 
 NEED:   Keep mailing paper to clients who chose it
 QUOTE:  clients who chose paper must keep getting paper
 STATUS: conflict
+ASK:    To Dana and Priya together: which one should we follow? Then, who gets paper and who gets email?
 
 NEED:   Send statements faster
 QUOTE:  statements need to go out faster
 STATUS: ask
+ASK:    How many days does it take now, and how many should it take? When do we start counting? What is causing the delay?
 
 NEED:   Let clients download old statements
 QUOTE:  clients could download old statements from the website
 STATUS: ask
+ASK:    Is this a real request, or just an idea? How far back should clients be able to go?

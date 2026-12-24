@@ -19,7 +19,7 @@ def test_example_works_without_ai_or_database(monkeypatch):
     first, second = client.get("/example/1").json(), client.get("/example/2").json()
     assert first["notes"] == (SAMPLES / "statements_401k.txt").read_text().strip()
     assert second["replies"] == (SAMPLES / "statements_401k.replies.txt").read_text().strip()
-    assert first["requirements"] and first["conflicts"] and first["open_items"]
+    assert first["good_to_know"] and first["requirements"] and first["conflicts"] and first["open_items"]
     assert all(r["source_found"] for r in second["requirements"])
 
 
@@ -28,7 +28,7 @@ def test_unknown_example():
 
 
 def test_own_replies_to_the_example_belong_to_the_visitor(monkeypatch):
-    nothing = RepliesResult(answers=[], updates=[], new_requirements=[], new_conflicts=[])
+    nothing = RepliesResult(answers=[], on_hold=[], updates=[], new_requirements=[], new_conflicts=[])
     monkeypatch.setattr(main, "read_replies", lambda text: nothing)
     saved = client.post("/example/1/replies", json={"replies": "No news yet"})
     assert saved.status_code == 201

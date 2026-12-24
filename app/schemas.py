@@ -21,19 +21,25 @@ class DraftRequirement(BaseModel):
     """One requirement as the AI wrote it, before our own rules check it."""
 
     title: str
-    description: str
+    description: str  # empty when the title and quotes already say it all
     source_quote: str  # copied word for word from the notes
     test: str | None  # how to prove it works, or None if it is too unclear to test
     minor_questions: list[str]  # small details that can be settled while building
-    questions: list[str]  # what we must ask the client before building
+    questions: list[str]  # what we must ask the client before building, most important first
     dependencies: list[str]  # what this relies on, such as a data feed or an approval
 
 
-class Conflict(BaseModel):
+class DraftConflict(BaseModel):
     """Two or more requirements that cannot all be true as written."""
 
     requirement_titles: list[str]
     explanation: str
+
+
+class Conflict(DraftConflict):
+    """A conflict after tidying."""
+
+    question: str | None = None  # the one question that settles it. Older analyses have none.
 
 
 class AIResult(BaseModel):
@@ -41,7 +47,38 @@ class AIResult(BaseModel):
 
     requirements: list[DraftRequirement]
     # Listed last on purpose: the AI has to write every requirement before it compares them.
-    conflicts: list[Conflict]
+    conflicts: list[DraftConflict]
+
+
+class Edit(BaseModel):
+    """Suggested wording for one requirement."""
+
+    requirement_number: int
+    explained_by: int | None  # another requirement that says exactly how to meet this vague one
+    is_background: bool  # describes how things are today, and asks for nothing
+    title: str
+    description: str
+    questions: list[str]
+    test: str | None
+
+
+class ConflictEdit(BaseModel):
+    conflict_number: int
+    explanation: str
+    question: str
+
+
+class Fact(BaseModel):
+    quote: str  # copied word for word from the notes
+    requirement_number: int | None  # the requirement it explains or could hold up
+
+
+class TidyResult(BaseModel):
+    """The full reply we require from the AI when it tidies the wording."""
+
+    edits: list[Edit]
+    conflicts: list[ConflictEdit]
+    good_to_know: list[Fact]
 
 
 class AnsweredItem(BaseModel):
@@ -63,10 +100,19 @@ class RequirementUpdate(BaseModel):
     dropped: bool  # the client no longer wants it
 
 
+class OnHold(BaseModel):
+    """Something the client says is still being checked or decided."""
+
+    requirement_number: int
+    quote: str
+    question: str
+
+
 class RepliesResult(BaseModel):
     """The full reply we require from the AI in a second round."""
 
     answers: list[AnsweredItem]
+    on_hold: list[OnHold]
     updates: list[RequirementUpdate]
     new_requirements: list[DraftRequirement]
     new_conflicts: list[Conflict]
@@ -84,6 +130,7 @@ class CheckedRequirement(DraftRequirement):
 
     model_config = ConfigDict(from_attributes=True)
 
+    more_quotes: list[str] = []  # other lines about the same need, merged into this one
     source_found: bool  # does the quote really appear in the notes?
     vague_words: list[str]
     has_conflict: bool
@@ -119,6 +166,7 @@ class Analysis(AnalysisSummary):
     notes: str
     requirements: list[CheckedRequirement]
     conflicts: list[Conflict]
+    good_to_know: list[str]
     replies: str | None
     open_items: list[str]  # what to ask the client, in order
     skipped_lines: list[str]  # vague sentences that no requirement covers

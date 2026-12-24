@@ -19,7 +19,7 @@ Then open http://127.0.0.1:8001
 ## Use it
 
 1. Copy `.env.example` to `.env` and add your OpenAI key.
-2. Open http://127.0.0.1:8001, choose "Use sample notes", then "Analyze notes".
+2. Open http://127.0.0.1:8001, choose "Use sample notes", or paste your own and choose "Analyze notes".
 
 Or from a second terminal:
 
@@ -52,6 +52,14 @@ Each sample in `samples/` has an answer key, written by a person and not by AI.
 ```
 
 It prints how many needs the AI found, whether it judged each one correctly (ready, ask or conflict), and anything extra it added.
+
+## Two AI steps
+
+1. The first call finds the needs, and fixed rules in `app/checks.py` decide what is ready.
+2. The second call shortens the wording, merges lines about the same need and picks out background
+   facts. Rules in `app/tidy.py` stop it adding or removing questions, or hiding a request.
+
+If the second call fails, the plain result is shown instead.
 
 ## Client replies
 

@@ -1,20 +1,25 @@
 {
-  "created_at": "2026-12-24T01:33:49.493296+00:00",
+  "created_at": "2026-12-24T05:43:42.753419+00:00",
   "notes": "Meeting notes: retirement statements refresh\nClient: a made up wealth management firm\nAttendees: Dana (Operations), Marcus (Client Service), Priya (Compliance)\n\nMarcus opened with the call volume. Clients keep calling about fees on the 401(k) statement. Make it clearer.\nHe wants every fee on its own line with a plain description next to it.\n\nDana said statements need to go out faster. Right now the team waits on the recordkeeper's file before anything can be produced.\n\nDana wants to stop mailing paper and send every statement by email only.\nPriya said clients who chose paper must keep getting paper.\n\nPriya also needs a copy of every statement kept for 7 years.\n\nMarcus asked if clients could download old statements from the website.\n\nLunch was good, the new place on 5th is worth trying again. Next call is Thursday.",
+  "good_to_know": [
+    "Right now the team waits on the recordkeeper's file before anything can be produced."
+  ],
   "rounds": [
     {
       "requirements": [
         {
-          "title": "Display Each Fee on Its Own Line with Plain Description",
-          "description": "Every fee on the 401(k) statement must be shown on its own line, with a plain description next to it.",
+          "title": "Show each fee on separate line",
+          "description": "",
           "source_quote": "He wants every fee on its own line with a plain description next to it.",
-          "test": "Review a sample statement and confirm that each fee appears on a separate line with a plain description.",
+          "test": "Review a sample statement and confirm that each fee is listed on a separate line with a plain description.",
           "minor_questions": [
-            "What is considered a 'plain description'?",
-            "What order should the fees appear in?"
+            "What counts as a 'plain description'?"
           ],
           "questions": [],
           "dependencies": [],
+          "more_quotes": [
+            "Clients keep calling about fees on the 401(k) statement. Make it clearer."
+          ],
           "source_found": true,
           "vague_words": [],
           "has_conflict": false,
@@ -23,34 +28,16 @@
           "dropped": false
         },
         {
-          "title": "Make Fees on 401(k) Statement Clearer",
-          "description": "The 401(k) statement must make fees clearer to reduce client calls about them.",
-          "source_quote": "Clients keep calling about fees on the 401(k) statement. Make it clearer.",
-          "test": null,
-          "minor_questions": [],
-          "questions": [
-            "What does 'clearer' mean for the fees on the statement?"
-          ],
-          "dependencies": [],
-          "source_found": true,
-          "vague_words": [
-            "clearer"
-          ],
-          "has_conflict": false,
-          "ready": false,
-          "answers": [],
-          "dropped": false
-        },
-        {
-          "title": "Send Statements Out Faster",
-          "description": "Statements need to be sent out faster than the current process allows.",
+          "title": "Send statements out faster",
+          "description": "",
           "source_quote": "Dana said statements need to go out faster.",
           "test": null,
           "minor_questions": [],
           "questions": [
-            "How much 'faster' do statements need to go out?"
+            "How many days after period end should statements be sent?"
           ],
           "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [
             "faster"
@@ -61,15 +48,16 @@
           "dropped": false
         },
         {
-          "title": "Stop Mailing Paper and Send Every Statement by Email Only",
-          "description": "All statements should be sent by email only, and paper mailing should be stopped.",
+          "title": "Send all statements by email only",
+          "description": "",
           "source_quote": "Dana wants to stop mailing paper and send every statement by email only.",
-          "test": "Check that no statements are mailed by paper and all are sent by email.",
+          "test": null,
           "minor_questions": [],
           "questions": [
-            "Should clients who have not provided an email address receive statements another way?"
+            "Should all clients get email only, or only those who have not chosen paper?"
           ],
           "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": true,
@@ -78,15 +66,16 @@
           "dropped": false
         },
         {
-          "title": "Continue Mailing Paper Statements to Clients Who Chose Paper",
-          "description": "Clients who chose paper statements must continue to receive paper statements.",
+          "title": "Keep sending paper to paper clients",
+          "description": "",
           "source_quote": "Priya said clients who chose paper must keep getting paper.",
-          "test": "Verify that clients who have opted for paper statements continue to receive them by mail.",
+          "test": null,
           "minor_questions": [],
           "questions": [
-            "How is a client's paper/email preference determined and stored?"
+            "How is the list of clients who chose paper maintained and accessed?"
           ],
           "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": true,
@@ -95,15 +84,14 @@
           "dropped": false
         },
         {
-          "title": "Retain a Copy of Every Statement for 7 Years",
-          "description": "A copy of every statement must be kept for 7 years.",
+          "title": "Keep copy of each statement 7 years",
+          "description": "",
           "source_quote": "Priya also needs a copy of every statement kept for 7 years.",
-          "test": "Confirm that statements from up to 7 years ago are available for retrieval.",
-          "minor_questions": [
-            "What format should the retained statements be in?"
-          ],
+          "test": "Confirm that statements from up to 7 years ago are available for review.",
+          "minor_questions": [],
           "questions": [],
           "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": false,
@@ -112,19 +100,16 @@
           "dropped": false
         },
         {
-          "title": "Allow Clients to Download Old Statements from the Website",
-          "description": "Clients should be able to download old statements from the website.",
+          "title": "Let clients download old statements",
+          "description": "",
           "source_quote": "Marcus asked if clients could download old statements from the website.",
           "test": "Log in as a client and download a past statement from the website.",
-          "minor_questions": [
-            "What is considered an 'old' statement? (e.g., how far back?)"
-          ],
+          "minor_questions": [],
           "questions": [
-            "Should all clients have access to all their past statements, or only certain ones?"
+            "How many years back should downloadable statements be available on the website?"
           ],
-          "dependencies": [
-            "Website with client login"
-          ],
+          "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": false,
@@ -136,10 +121,11 @@
       "conflicts": [
         {
           "requirement_titles": [
-            "Stop Mailing Paper and Send Every Statement by Email Only",
-            "Continue Mailing Paper Statements to Clients Who Chose Paper"
+            "Send all statements by email only",
+            "Keep sending paper to paper clients"
           ],
-          "explanation": "Dana wants all statements to be sent by email only and to stop mailing paper, but Priya requires that clients who chose paper must continue to receive paper statements. Both cannot be fully true if implemented as written."
+          "explanation": "Dana wants to stop all paper statements, but Priya requires paper for clients who chose it.",
+          "question": "Dana and Priya: Should all clients get email only, or should clients who chose paper keep getting paper statements?"
         }
       ],
       "replies": null
@@ -147,55 +133,41 @@
     {
       "requirements": [
         {
-          "title": "Display Each Fee on Its Own Line with Plain Description",
-          "description": "Every fee on the 401(k) statement must be shown on its own line, with a plain description next to it.",
+          "title": "Show each fee on separate line",
+          "description": "",
           "source_quote": "He wants every fee on its own line with a plain description next to it.",
-          "test": "Review a sample statement and confirm that each fee appears on a separate line with a plain description.",
+          "test": "Review a sample statement and confirm that each fee is listed on a separate line with a plain description.",
           "minor_questions": [
-            "What is considered a 'plain description'?",
-            "What order should the fees appear in?"
+            "What counts as a 'plain description'?"
           ],
-          "questions": [],
+          "questions": [
+            "What wording should be used for each fee description on the statement?"
+          ],
           "dependencies": [],
+          "more_quotes": [
+            "Clients keep calling about fees on the 401(k) statement. Make it clearer."
+          ],
           "source_found": true,
           "vague_words": [],
-          "has_conflict": false,
-          "ready": true,
-          "answers": [],
-          "dropped": false
-        },
-        {
-          "title": "Make Fees on 401(k) Statement Clearer",
-          "description": "The 401(k) statement must make fees clearer to reduce client calls about them.",
-          "source_quote": "Clients keep calling about fees on the 401(k) statement. Make it clearer.",
-          "test": null,
-          "minor_questions": [],
-          "questions": [
-            "Has legal provided the specific wording or criteria for how fees should be made clearer on the statement?"
-          ],
-          "dependencies": [],
-          "source_found": true,
-          "vague_words": [
-            "clearer"
-          ],
           "has_conflict": false,
           "ready": false,
           "answers": [
             {
-              "question": "What does 'clearer' mean for the fees on the statement?",
+              "question": "Still being decided",
               "quote": "Making the fees clearer: we will get back to you on that, legal is still looking at the wording."
             }
           ],
           "dropped": false
         },
         {
-          "title": "Send Statements Out Within 5 Business Days After Quarter End",
-          "description": "Statements must be sent out within 5 business days after the quarter ends, instead of the current 15 business days.",
+          "title": "Send statements within 5 business days",
+          "description": "Statements must be sent out within 5 business days after the quarter ends.",
           "source_quote": "Dana said statements need to go out faster.",
-          "test": "After a quarter ends, verify that all statements are sent within 5 business days.",
+          "test": "Check that statements are sent within 5 business days after the quarter ends.",
           "minor_questions": [],
           "questions": [],
           "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [
             "faster"
@@ -204,66 +176,73 @@
           "ready": true,
           "answers": [
             {
-              "question": "How much 'faster' do statements need to go out?",
+              "question": "How many days after period end should statements be sent?",
               "quote": "today it takes 15 business days after the quarter ends. We want statements out within 5 business days."
             }
           ],
           "dropped": false
         },
         {
-          "title": "Send Statements by Email by Default, Paper for Those Who Chose Paper",
-          "description": "Statements should be sent by email to all clients by default. Clients who have chosen paper statements must continue to receive paper statements.",
+          "title": "Send statements by email unless paper chosen",
+          "description": "Statements should be sent by email to all clients except those who have specifically chosen to receive paper statements.",
           "source_quote": "Dana wants to stop mailing paper and send every statement by email only.",
-          "test": "A client who has not opted for paper receives their statement by email only; a client who has opted for paper receives a paper statement.",
+          "test": "Verify that a client who has not chosen paper receives their statement by email only.",
           "minor_questions": [],
-          "questions": [
-            "Should clients who have not provided an email address receive statements another way?"
-          ],
-          "dependencies": [],
-          "source_found": true,
-          "vague_words": [],
-          "has_conflict": false,
-          "ready": false,
-          "answers": [
-            {
-              "question": "These seem to conflict. Which is right? Dana wants all statements to be sent by email only and to stop mailing paper, but Priya requires that clients who chose paper must continue to receive paper statements. Both cannot be fully true if implemented as written.",
-              "quote": "Priya is right. Email is the default for everyone, but anyone who has chosen paper keeps getting paper."
-            }
-          ],
-          "dropped": false
-        },
-        {
-          "title": "Continue Mailing Paper Statements to Clients Who Chose Paper",
-          "description": "Clients who have chosen paper statements must continue to receive paper statements, even though email is the default for all others.",
-          "source_quote": "Priya said clients who chose paper must keep getting paper.",
-          "test": "A client who has opted for paper receives a paper statement, regardless of email preference.",
-          "minor_questions": [],
-          "questions": [
-            "How is a client's paper/email preference determined and stored?"
-          ],
-          "dependencies": [],
-          "source_found": true,
-          "vague_words": [],
-          "has_conflict": false,
-          "ready": false,
-          "answers": [
-            {
-              "question": "These seem to conflict. Which is right? Dana wants all statements to be sent by email only and to stop mailing paper, but Priya requires that clients who chose paper must continue to receive paper statements. Both cannot be fully true if implemented as written.",
-              "quote": "Priya is right. Email is the default for everyone, but anyone who has chosen paper keeps getting paper."
-            }
-          ],
-          "dropped": false
-        },
-        {
-          "title": "Retain a Copy of Every Statement for 7 Years",
-          "description": "A copy of every statement must be kept for 7 years.",
-          "source_quote": "Priya also needs a copy of every statement kept for 7 years.",
-          "test": "Confirm that statements from up to 7 years ago are available for retrieval.",
-          "minor_questions": [
-            "What format should the retained statements be in?"
-          ],
           "questions": [],
           "dependencies": [],
+          "more_quotes": [],
+          "source_found": true,
+          "vague_words": [],
+          "has_conflict": false,
+          "ready": true,
+          "answers": [
+            {
+              "question": "Dana wants to stop all paper statements, but Priya requires paper for clients who chose it. Dana and Priya: Should all clients get email only, or should clients who chose paper keep getting paper statements?",
+              "quote": "Priya is right. Email is the default for everyone, but anyone who has chosen paper keeps getting paper."
+            },
+            {
+              "question": "Should all clients get email only, or only those who have not chosen paper?",
+              "quote": "Email is the default for everyone, but anyone who has chosen paper keeps getting paper."
+            }
+          ],
+          "dropped": false
+        },
+        {
+          "title": "Send paper statements to paper clients",
+          "description": "Clients who have chosen paper statements must continue to receive paper statements, while all others receive email only.",
+          "source_quote": "Priya said clients who chose paper must keep getting paper.",
+          "test": "Verify that a client who has chosen paper receives a paper statement and not just email.",
+          "minor_questions": [],
+          "questions": [
+            "How is the list of clients who chose paper maintained and accessed?"
+          ],
+          "dependencies": [],
+          "more_quotes": [],
+          "source_found": true,
+          "vague_words": [],
+          "has_conflict": false,
+          "ready": false,
+          "answers": [
+            {
+              "question": "Dana wants to stop all paper statements, but Priya requires paper for clients who chose it. Dana and Priya: Should all clients get email only, or should clients who chose paper keep getting paper statements?",
+              "quote": "Priya is right. Email is the default for everyone, but anyone who has chosen paper keeps getting paper."
+            },
+            {
+              "question": "Change from the client",
+              "quote": "Email is the default for everyone, but anyone who has chosen paper keeps getting paper."
+            }
+          ],
+          "dropped": false
+        },
+        {
+          "title": "Keep copy of each statement 7 years",
+          "description": "",
+          "source_quote": "Priya also needs a copy of every statement kept for 7 years.",
+          "test": "Confirm that statements from up to 7 years ago are available for review.",
+          "minor_questions": [],
+          "questions": [],
+          "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": false,
@@ -272,37 +251,35 @@
           "dropped": false
         },
         {
-          "title": "Allow Clients to Download Statements from the Last 3 Years from the Website",
-          "description": "Clients should be able to download their statements from the website for the past 3 years.",
+          "title": "Let clients download 3 years of statements",
+          "description": "Clients must be able to download statements from the website going back 3 years.",
           "source_quote": "Marcus asked if clients could download old statements from the website.",
-          "test": "A client can log in and download any statement from the last 3 years, but not from 4 years ago.",
-          "minor_questions": [
-            "What is considered an 'old' statement? (e.g., how far back?)"
-          ],
+          "test": "Check that a client can download a statement from 2 years ago from the website.",
+          "minor_questions": [],
           "questions": [],
-          "dependencies": [
-            "Website with client login"
-          ],
+          "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": false,
           "ready": true,
           "answers": [
             {
-              "question": "Should all clients have access to all their past statements, or only certain ones?",
+              "question": "How many years back should downloadable statements be available on the website?",
               "quote": "For old statements on the website, clients should be able to go back 3 years."
             }
           ],
           "dropped": false
         },
         {
-          "title": "Display Beneficiary Name on Statement",
-          "description": "Each statement must display the name of the client's beneficiary.",
+          "title": "Show beneficiary name on statement",
+          "description": "Each client statement must display the name of the client's beneficiary.",
           "source_quote": "Clients should also be able to see their beneficiary's name on the statement.",
-          "test": "A client's statement includes the name of their beneficiary.",
+          "test": "Check that a client's beneficiary name appears on their statement.",
           "minor_questions": [],
           "questions": [],
           "dependencies": [],
+          "more_quotes": [],
           "source_found": true,
           "vague_words": [],
           "has_conflict": false,

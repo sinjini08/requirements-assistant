@@ -69,7 +69,7 @@ function findQuote(quote, notes) {
 function drawText(box, text, requirements) {
   const spans = [];
   requirements.forEach((r, index) => {
-    for (const quote of [r.source_quote, ...r.answers.map((a) => a.quote)]) {
+    for (const quote of [r.source_quote, ...r.more_quotes, ...r.answers.map((a) => a.quote)]) {
       const place = findQuote(quote, text);
       if (place) spans.push({ ...place, index, status: statusOf(r) });
     }
@@ -137,9 +137,9 @@ function listBlock(label, items) {
   return el("div", {}, el("strong", {}, label), el("ul", {}, ...items.map((i) => el("li", {}, i))));
 }
 
-function quoteButton(r, index) {
-  const source = el("button", { className: "source", type: "button" }, `“${r.source_quote}”`);
-  source.setAttribute("aria-label", `Show in notes: ${r.source_quote}`);
+function quoteButton(r, index, quote = r.source_quote) {
+  const source = el("button", { className: "source", type: "button" }, `“${quote}”`);
+  source.setAttribute("aria-label", `Show in notes: ${quote}`);
   source.onclick = () => select(index, "notes");
   return source;
 }
@@ -149,7 +149,7 @@ const badQuote = () =>
 
 // Everything that stays hidden until a row is opened.
 function detailsOf(r, questionLabel, questions) {
-  const parts = [el("p", {}, r.description)];
+  const parts = r.description ? [el("p", {}, r.description)] : [];
   for (const { question, quote } of r.answers) {
     parts.push(el("div", { className: "said" }, el("p", { className: "hint" }, question), el("p", {}, el("strong", {}, "Client said"), `“${quote}”`)));
   }
@@ -172,7 +172,8 @@ function drawRow(r, index) {
   if (r.questions.length) summary.append(el("p", { className: "first-question" }, r.questions[0]));
   if (!r.source_found) summary.append(el("p", { className: "first-question" }, "The quote could not be found. Check this one."));
   const quote = r.source_found ? quoteButton(r, index) : badQuote();
-  const card = row(summary, [quote, ...detailsOf(r, "Also ask", r.questions.slice(1))]);
+  const more = r.more_quotes.map((q) => quoteButton(r, index, q)); // lines merged into this one
+  const card = row(summary, [quote, ...more, ...detailsOf(r, "Also ask", r.questions.slice(1))]);
   card.className = `card ${r.dropped ? "dropped" : ""}`;
   card.dataset.req = index;
   return card;
@@ -194,7 +195,7 @@ function drawConflict(conflict, requirements) {
   return el("article", { className: "card" },
     versus,
     el("p", { className: "why" }, conflict.explanation),
-    el("p", { className: "settle" }, "Which of these should we build?"),
+    el("p", { className: "settle" }, conflict.question || "Which of these should we build?"),
     details);
 }
 
@@ -246,6 +247,14 @@ function showResults(analysis, path) {
         el("h2", {}, el("span", {}, "Vague lines the AI skipped")),
         el("p", {}, "These may hide a need. Check them yourself."),
         el("ul", { className: "card skipped" }, ...analysis.skipped_lines.map((line) => el("li", {}, `“${line}”`)))),
+    );
+  }
+  if (analysis.good_to_know.length) {
+    groups.push(
+      el("section", { className: "group facts" },
+        el("h2", {}, "Good to know"),
+        el("p", {}, "Background from the notes. Nothing to build here."),
+        el("ul", {}, ...analysis.good_to_know.map((fact) => el("li", {}, `“${fact}”`)))),
     );
   }
   $("groups").replaceChildren(...groups.filter(Boolean));
