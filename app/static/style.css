@@ -113,6 +113,10 @@ summary:hover h3, summary:hover .more { text-decoration: underline; }
 .said { border-left: 4px solid var(--ready); padding-left: 0.75rem; }
 .said p + p { margin-top: 0.2rem; }
 .said .hint { overflow-wrap: anywhere; }
+.facts h2 { font-size: 1.05rem; }
+.facts p, .facts ul { color: var(--soft); font-size: 0.95rem; }
+.facts p { margin-top: 0.2rem; }
+.facts ul { margin: 0.5rem 0 0; padding-left: 1.2rem; }
 .card.skipped { list-style-position: inside; padding: 0.8rem 1.1rem; }
 .warning { background: var(--clash); border-radius: 6px; padding: 0.5rem 0.75rem; }
 

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 import score
-from app import analyzer, database, limits, main
+from app import analyzer, database, limits, main, tidy
 from app.checks import check_requirement, find_skipped_lines, find_span, find_vague_words
 from app.models import Base
 from app.schemas import AIResult, Conflict, DraftRequirement
@@ -20,7 +20,7 @@ client = TestClient(main.app)
 
 
 @pytest.fixture(autouse=True)
-def temporary_database():
+def temporary_database(monkeypatch):
     """Every test starts with its own empty database, never the real one."""
     engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
@@ -32,6 +32,11 @@ def temporary_database():
     main.app.dependency_overrides[main.get_db] = get_test_db
     client.cookies.clear()
     limits.network_calls.clear()
+
+    def no_tidying(description):  # tests that care about tidying replace this
+        raise analyzer.AIFailedError("Not in tests")
+
+    monkeypatch.setattr(tidy, "tidy_up", no_tidying)
     yield
     main.app.dependency_overrides.clear()
 

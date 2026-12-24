@@ -22,6 +22,7 @@ def load_example(number: int) -> Analysis | None:
         notes=saved["notes"],
         replies=this["replies"],
         conflicts=this["conflicts"],
+        good_to_know=saved["good_to_know"],
         requirements=[RequirementRow(**r) for r in this["requirements"]],
     )
     return Analysis.model_validate(row)

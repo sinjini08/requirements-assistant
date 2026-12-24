@@ -7,7 +7,7 @@ nothing closes, changes or is dropped unless the client's own words back it up.
 import re
 from dataclasses import dataclass
 
-from app.checks import check_requirement, find_span, find_vague_words
+from app.checks import check_requirement, find_span, find_vague_words, quotes_of
 from app.schemas import AnalysisIn, Answer, CheckedRequirement, Conflict, RepliesResult
 
 HAS_NUMBER = re.compile(r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|half)\b", re.IGNORECASE)
@@ -27,7 +27,8 @@ def list_open_items(requirements: list[CheckedRequirement], conflicts: list[Conf
     items = []
     for conflict in conflicts:
         involved = [i for i, r in enumerate(requirements) if r.title in conflict.requirement_titles]
-        items.append(OpenItem(f"These seem to conflict. Which is right? {conflict.explanation}", involved, conflict))
+        question = conflict.question or "Which of these is right?"
+        items.append(OpenItem(f"{conflict.explanation} {question}", involved, conflict))
     for i, requirement in enumerate(requirements):
         items += [OpenItem(question, [i]) for question in requirement.questions]
     return items
@@ -38,7 +39,8 @@ def describe_for_ai(analysis: AnalysisIn, replies: str) -> str:
     lines = ["REQUIREMENTS SO FAR"]
     for number, r in enumerate(analysis.requirements, start=1):
         dropped = " (dropped by the client earlier)" if r.dropped else ""
-        lines.append(f"{number}. {r.title}{dropped}: {r.description}")
+        quotes = " / ".join(quotes_of(r))  # includes merged lines, so replies about them are matched
+        lines.append(f"{number}. {r.title}{dropped}: {r.description} Client's words: {quotes}")
     lines.append("\nOPEN ITEMS")
     for number, item in enumerate(list_open_items(analysis.requirements, analysis.conflicts), start=1):
         about = ", ".join(str(i + 1) for i in item.requirements)
@@ -66,7 +68,7 @@ def apply_replies(
         vague = find_vague_words(answer.quote)
         # "Soon" is not an answer. "Soon, within 2 days" is.
         if not follow_up and vague and not HAS_NUMBER.search(answer.quote):
-            follow_up = f'You answered "{answer.quote}". What exactly does "{vague[0]}" mean here?'
+            follow_up = f'You answered "{answer.quote}" Which number, date or choice should we use for "{vague[0]}"?'
 
         for i in item.requirements:
             r = requirements[i]
@@ -94,6 +96,15 @@ def apply_replies(
         if not any(a.quote == update.quote for a in r.answers):
             r.answers.append(Answer(question="Change from the client", quote=update.quote))
 
+    # A requirement the client is still deciding on is not ready, even if it was before.
+    for hold in result.on_hold:
+        if not 1 <= hold.requirement_number <= len(requirements) or not is_real(hold.quote):
+            continue
+        r = requirements[hold.requirement_number - 1]
+        if not r.questions:  # an open question already keeps it from being ready
+            r.questions.append(hold.question)
+            r.answers.append(Answer(question="Still being decided", quote=hold.quote))
+
     # 3. Add anything new the client asked for, checked by the same rules as the first round.
     known = {r.title for r in requirements}
     requirements += [check_requirement(d, replies, []) for d in result.new_requirements if d.title not in known]
@@ -105,5 +116,7 @@ def apply_replies(
         if r.dropped:
             r.questions = []
         r.has_conflict = any(r.title in c.requirement_titles for c in conflicts)
+        if r.has_conflict:
+            r.test = None
         r.ready = r.source_found and not r.questions and not r.has_conflict and not r.dropped
     return requirements, conflicts

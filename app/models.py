@@ -23,6 +23,7 @@ class AnalysisRow(Base):
     )
     notes: Mapped[str] = mapped_column(Text)
     conflicts: Mapped[list] = mapped_column(JSON)
+    good_to_know: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     # Each round of client replies is saved as a new analysis that points back to the one before.
     previous_id: Mapped[int | None] = mapped_column(ForeignKey("analyses.id", ondelete="SET NULL"))
     replies: Mapped[str | None] = mapped_column(Text)
@@ -49,7 +50,7 @@ class AnalysisRow(Base):
     @property
     def skipped_lines(self) -> list[str]:
         """Worked out from the notes each time, so it needs no column of its own."""
-        return find_skipped_lines(self.notes, [r.source_quote for r in self.requirements])
+        return find_skipped_lines(self.notes, [q for r in self.requirements for q in (r.source_quote, *(r.more_quotes or []))])
 
 
 class RequirementRow(Base):
@@ -61,6 +62,7 @@ class RequirementRow(Base):
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     source_quote: Mapped[str] = mapped_column(Text)
+    more_quotes: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     test: Mapped[str | None] = mapped_column(Text)
     questions: Mapped[list] = mapped_column(JSON)
     minor_questions: Mapped[list] = mapped_column(JSON, server_default="[]")

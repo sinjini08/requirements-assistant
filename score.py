@@ -15,8 +15,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.analyzer import AIFailedError, MissingKeyError, analyze_notes
-from app.checks import check_requirement, find_skipped_lines, find_span, overlap
+from app.checks import find_skipped_lines, find_span, overlap, quotes_of
 from app.schemas import CheckedRequirement
+from app.tidy import finish
 
 SAMPLES = Path(__file__).parent / "samples"
 STATUSES = ("ready", "ask", "conflict")
@@ -95,7 +96,8 @@ def compare(needs: list[Need], requirements: list[CheckedRequirement], notes: st
     pairs = []
     for n, need in enumerate(needs):
         for r, requirement in enumerate(requirements):
-            shared = overlap(find_span(need.quote, notes), find_span(requirement.source_quote, notes))
+            place = find_span(need.quote, notes)
+            shared = max(overlap(place, find_span(quote, notes)) for quote in quotes_of(requirement))
             if shared:
                 pairs.append((shared, n, r))
 
@@ -111,9 +113,8 @@ def compare(needs: list[Need], requirements: list[CheckedRequirement], notes: st
 
 
 def run_once(needs: list[Need], notes: str) -> tuple[Result, list[str]]:
-    ai = analyze_notes(notes)
-    checked = [check_requirement(draft, notes, ai.conflicts) for draft in ai.requirements]
-    return compare(needs, checked, notes), find_skipped_lines(notes, [r.source_quote for r in checked])
+    checked, _, _ = finish(analyze_notes(notes), notes)
+    return compare(needs, checked, notes), find_skipped_lines(notes, [q for r in checked for q in quotes_of(r)])
 
 
 def percent(part: int, whole: int) -> str:

@@ -2,7 +2,7 @@
 
 from app import main
 from app.rounds import apply_replies, describe_for_ai, list_open_items
-from app.schemas import AnalysisIn, AnsweredItem, Conflict, RepliesResult, RequirementUpdate
+from app.schemas import AnalysisIn, AnsweredItem, Conflict, OnHold, RepliesResult, RequirementUpdate
 from tests.test_app import NOTES, client, draft, temporary_database  # noqa: F401
 from app.checks import check_requirement
 from app.schemas import AIResult
@@ -22,7 +22,7 @@ def start():
 
 
 def reply(**parts):
-    empty = dict(answers=[], updates=[], new_requirements=[], new_conflicts=[])
+    empty = dict(answers=[], on_hold=[], updates=[], new_requirements=[], new_conflicts=[])
     return RepliesResult(**(empty | parts))
 
 
@@ -34,7 +34,7 @@ TITLES = ["Email", "Paper", "Speed", "Storage"]
 
 
 def update(number, quote, **changes):
-    data = dict(requirement_number=number, quote=quote, title=TITLES[number - 1], description="New text", test=None, dropped=False)
+    data = dict(requirement_number=number, quote=quote, title=TITLES[number - 1], description="New text", test="Try it", dropped=False)
     return RequirementUpdate(**(data | changes))
 
 
@@ -47,6 +47,8 @@ def test_open_items_are_numbered_conflicts_first():
     texts = [i.text for i in list_open_items(before.requirements, before.conflicts)]
     assert "Both cannot happen" in texts[0] and texts[1:] == ["How fast?", "Where?"]
     assert "2. (about requirement 3) How fast?" in describe_for_ai(before, "x")
+    before.requirements[0].more_quotes = ["Make it clearer"]
+    assert "Make it clearer" in describe_for_ai(before, "x")
 
 
 def test_answered_question_makes_it_ready_and_keeps_the_proof():
@@ -66,6 +68,19 @@ def test_made_up_answers_and_updates_are_ignored():
 def test_vague_answer_becomes_a_new_question():
     after = by_title(apply_replies(start(), "As soon as you can.", reply(answers=[answer(2, "As soon as you can.")]))[0])
     assert not after["Speed"].ready and '"soon"' in after["Speed"].questions[0]
+
+
+def test_reply_that_puts_something_on_hold_stops_it_being_ready():
+    before = start()
+    before.requirements[3].questions = []
+    before.requirements[3].ready = True
+    fake = reply(on_hold=[
+        OnHold(requirement_number=4, quote="Legal is checking", question="When will legal be done?"),
+        OnHold(requirement_number=1, quote="Never said this", question="Made up?"),
+    ])
+    after = by_title(apply_replies(before, "Legal is checking", fake)[0])
+    assert after["Storage"].questions == ["When will legal be done?"] and not after["Storage"].ready
+    assert after["Email"].questions == []
 
 
 def test_partial_answer_leaves_the_follow_up_open():
@@ -126,5 +141,6 @@ def test_a_contradiction_counts_once(monkeypatch):
 def test_renaming_a_requirement_keeps_its_open_conflict():
     fake = reply(updates=[update(1, "Email by default", title="Email by default")])
     requirements, conflicts = apply_replies(start(), "Email by default", fake)
+    assert requirements[0].test is None  # no test until the conflict is settled
     assert requirements[0].title == "Email by default" and requirements[0].has_conflict
     assert "Email by default" in conflicts[0].requirement_titles

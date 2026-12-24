@@ -11,13 +11,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from app.analyzer import AIFailedError, MissingKeyError, analyze_notes, read_replies
-from app.checks import check_requirement
 from app.database import MissingDatabaseError, get_db
 from app.example import load_example
 from app.limits import ai_allowance, can_see, network_of, remember_visitor, visitor_of
 from app.models import AnalysisRow, RequirementRow
 from app.rounds import apply_replies, describe_for_ai
 from app.schemas import Analysis, AnalysisIn, AnalysisSummary, NotesIn, RepliesIn
+from app.tidy import finish
 
 MAX_LENGTH = 6_000  # characters, roughly 1,000 words. Keeps each AI call cheap.
 
@@ -88,9 +88,8 @@ def create_analysis(body: NotesIn, request: Request, response: Response, db: Ses
     visitor = remember_visitor(request, response)
     with ai_allowance(db, visitor, network_of(request)):
         db.rollback()  # hand the connection back while we wait for the AI
-        result = analyze_notes(notes)
-    checked = [check_requirement(draft, notes, result.conflicts) for draft in result.requirements]
-    return save(db, checked, result.conflicts, notes=notes, visitor=visitor)
+        requirements, conflicts, background = finish(analyze_notes(notes), notes)
+    return save(db, requirements, conflicts, good_to_know=background, notes=notes, visitor=visitor)
 
 
 def next_round(before: Analysis, previous_id: int | None, body: RepliesIn, request, response, db) -> Analysis:
@@ -102,7 +101,14 @@ def next_round(before: Analysis, previous_id: int | None, body: RepliesIn, reque
         result = read_replies(describe_for_ai(base, replies))
     requirements, conflicts = apply_replies(base, replies, result)
     return save(
-        db, requirements, conflicts, notes=before.notes, replies=replies, previous_id=previous_id, visitor=visitor
+        db,
+        requirements,
+        conflicts,
+        good_to_know=before.good_to_know,
+        notes=before.notes,
+        replies=replies,
+        previous_id=previous_id,
+        visitor=visitor,
     )
 
 

@@ -46,6 +46,10 @@ def find_vague_words(text: str) -> list[str]:
     return [w for w in VAGUE_WORDS if re.search(rf"\b{re.escape(w)}\b", text)]
 
 
+def quotes_of(requirement: CheckedRequirement) -> list[str]:
+    return [requirement.source_quote, *requirement.more_quotes]
+
+
 def check_requirement(draft: DraftRequirement, notes: str, conflicts: list[Conflict]) -> CheckedRequirement:
     source_found = find_span(draft.source_quote, notes) is not None
     vague_words = find_vague_words(draft.source_quote)
@@ -60,6 +64,8 @@ def check_requirement(draft: DraftRequirement, notes: str, conflicts: list[Confl
 
     data = draft.model_dump()
     data["questions"] = questions
+    if has_conflict:
+        data["test"] = None  # nothing to test until the client picks a side
     return CheckedRequirement(
         **data,
         source_found=source_found,
@@ -67,6 +73,23 @@ def check_requirement(draft: DraftRequirement, notes: str, conflicts: list[Confl
         has_conflict=has_conflict,
         ready=source_found and not questions and not has_conflict,
     )
+
+
+def check_background(facts: list[str], notes: str, requirements: list[CheckedRequirement]) -> list[str]:
+    """Keeps only facts that are really in the notes and not already part of a requirement.
+
+    A line with a vague word may hide a need, so it is left out here and find_skipped_lines shows it.
+    """
+    used = [find_span(quote, notes) for r in requirements for quote in quotes_of(r)]
+    kept = []
+    for fact in facts:
+        span = find_span(fact, notes)
+        already = [find_span(k, notes) for k in kept]
+        if any(overlap(span, k) for k in already):
+            continue
+        if span and not find_vague_words(fact) and not any(overlap(span, u) for u in used):
+            kept.append(fact)
+    return kept
 
 
 def find_skipped_lines(notes: str, source_quotes: list[str]) -> list[str]:

@@ -65,3 +65,32 @@ What to keep in mind:
 - Both samples were used to find these problems, so the "after" numbers are not a test on unseen
   notes. That needs new notes that nobody has tuned against.
 - Some of the "too cautious" questions are fair, such as what counts as a missed appointment.
+
+## Shorter wording, merging and "Good to know" (2026-12-24, gpt-4.1, 5 runs, all three samples)
+
+**First try, rejected.** Asking one AI call to judge, merge and write short lines made it judge worse.
+On the clinic notes, "too sure" went from 3 of 40 to 12 of 40.
+
+**What shipped.** Two calls. The first is unchanged and decides what is ready. The second only tidies
+the wording, and fixed rules in `app/tidy.py` limit what it can change. Both versions were scored on
+the same first answers, so the difference is not luck.
+
+| | Before | After |
+|---|---|---|
+| Needs found | 105 of 105 | 105 of 105 |
+| Status right | 83 of 105 (79%) | 83 of 105 (79%) |
+| Too sure | 7 of 105 (7%) | 7 of 105 (7%) |
+| Too cautious | 15 of 105 (14%) | 15 of 105 (14%) |
+| Extra requirements | 5 | 0 |
+
+By sample, status right was 20 of 40 (clinic), 33 of 35 (rebalancing) and 30 of 30 (401(k)).
+
+What still goes wrong:
+
+- 20 of 105 titles were longer than the 6 words asked for, mostly by one or two.
+- In 2 of 5 rebalancing runs, Tom's request was titled "Execute trades automatically after approval".
+  Tom never mentioned approval. The page shows Tom's own words beside Ruth's, so the clash is still clear.
+- The clinic notes are still the weak spot, with about half the statuses right.
+- All three samples were used while making changes, so none of this is a test on unseen notes.
+- The author's 401(k) statuses were written after seeing the app's output for those notes, so that
+  perfect score is weaker evidence than the other two.
