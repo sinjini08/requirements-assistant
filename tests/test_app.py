@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 import score
-from app import analyzer, database, main
+from app import analyzer, database, limits, main
 from app.checks import check_requirement, find_skipped_lines, find_span, find_vague_words
 from app.models import Base
 from app.schemas import AIResult, Conflict, DraftRequirement
@@ -31,6 +31,7 @@ def temporary_database():
 
     main.app.dependency_overrides[main.get_db] = get_test_db
     client.cookies.clear()
+    limits.network_calls.clear()
     yield
     main.app.dependency_overrides.clear()
 
@@ -95,7 +96,7 @@ def test_analysis_counts_ready_requirements(monkeypatch):
     assert (reply.json()["ready_count"], reply.json()["total_count"]) == (1, 2)
 
 
-@pytest.mark.parametrize("notes", ["", "   \n ", "x" * 20_001])
+@pytest.mark.parametrize("notes", ["", "   \n ", "x" * 6_001])
 def test_bad_notes_are_rejected(notes):
     assert client.post("/analyses", json={"notes": notes}).status_code == 400
 

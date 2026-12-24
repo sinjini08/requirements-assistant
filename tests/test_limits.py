@@ -52,3 +52,22 @@ def test_failed_call_frees_its_place(monkeypatch):
 def test_cookie_is_locked_down():
     cookie = client.post("/analyses", json={"notes": NOTES}, headers={"x-forwarded-proto": "https"}).headers["set-cookie"]
     assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
+
+
+def test_hourly_limit_points_to_the_example(monkeypatch):
+    monkeypatch.setenv("VISITOR_HOURLY_LIMIT", "1")
+    assert make().status_code == 201
+    blocked = make()
+    assert blocked.status_code == 429 and "hour" in blocked.json()["detail"]
+    assert "saved example" in blocked.json()["detail"]
+
+
+def test_network_limit_holds_even_with_fresh_cookies(monkeypatch):
+    monkeypatch.setenv("NETWORK_HOURLY_LIMIT", "2")
+
+    def visit(address):
+        visitor = TestClient(main.app, headers={"x-real-ip": address})
+        return visitor.post("/analyses", json={"notes": NOTES}).status_code
+
+    assert [visit("1.1.1.1") for _ in range(3)] == [201, 201, 429]
+    assert visit("2.2.2.2") == 201

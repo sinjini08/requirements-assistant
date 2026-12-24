@@ -65,7 +65,7 @@ Each card shows the question next to the client's words so a person can check.
 ## Running it in public
 
 - There is no login. A random cookie ties each analysis to the browser that made it.
-- AI use is capped per visitor and in total each day. Change the caps with `VISITOR_DAILY_LIMIT` and `DAILY_LIMIT`.
+- AI use is capped per browser (6 an hour, 15 a day), per network (20 an hour) and in total (100 a day). See `.env.example` to change the caps.
 - GitHub Actions runs the tests and builds the Docker image on every push.
 
 ```bash

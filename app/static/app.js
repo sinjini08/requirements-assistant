@@ -3,11 +3,13 @@
 
 const $ = (id) => document.getElementById(id);
 let current = null; // the analysis on screen
+let currentPath = ""; // where it came from, such as /analyses/5 or /example/1
+let sampleReplies = ""; // filled in when someone loads the sample replies
 
 const GROUPS = [
-  { status: "clash", heading: "These contradict each other" },
-  { status: "ask", heading: "Not ready, check first" },
-  { status: "ready", heading: "Ready to build" },
+  { status: "clash", heading: "Contradictions", one: "Contradiction", many: "Contradictions" },
+  { status: "ask", heading: "Needs an answer", one: "Needs an answer", many: "Need an answer" },
+  { status: "ready", heading: "Ready to build", one: "Ready to build", many: "Ready to build" },
   { status: "dropped", heading: "Dropped by the client" },
 ];
 
@@ -100,15 +102,34 @@ function drawText(box, text, requirements) {
   box.replaceChildren(...pieces);
 }
 
+function scrollToView(target, block = "nearest") {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target?.scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+}
+
 // Outlines a requirement and its line in the notes, then scrolls to the other one.
 function select(index, scrollTo) {
   const marks = [...document.querySelectorAll(".paper mark")];
   marks.forEach((m) => m.classList.toggle("on", m.dataset.for.split(" ").includes(String(index))));
-  document.querySelectorAll(".card").forEach((c) => c.classList.toggle("on", c.id === `req-${index}`));
-  const target = scrollTo === "card" ? $(`req-${index}`) : marks.find((m) => m.classList.contains("on"));
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  document.querySelectorAll("[data-req]").forEach((c) => c.classList.toggle("on", c.dataset.req === String(index)));
+  if (scrollTo === "notes") {
+    toggleNotes(true);
+    scrollToView(marks.find((m) => m.classList.contains("on")));
+    return;
+  }
+  const target = document.querySelector(`[data-req="${index}"]`);
+  if (target?.matches("details")) target.open = true;
+  scrollToView(target);
 }
+
+// On phones the notes stay hidden until asked for. On wide screens they are always visible.
+function toggleNotes(open) {
+  $("notes-panel").classList.toggle("open", open);
+  $("show-notes").setAttribute("aria-expanded", open);
+  $("show-notes").textContent = open ? "Hide notes" : "Show notes";
+}
+
+$("show-notes").onclick = () => toggleNotes(!$("notes-panel").classList.contains("open"));
 
 // ---------- Drawing the results ----------
 
@@ -116,49 +137,109 @@ function listBlock(label, items) {
   return el("div", {}, el("strong", {}, label), el("ul", {}, ...items.map((i) => el("li", {}, i))));
 }
 
-function drawCard(r, index) {
-  const card = el("article", { className: `card ${r.dropped ? "dropped" : ""}`, id: `req-${index}` });
-  card.append(el("h3", {}, r.title), el("p", {}, r.description));
-  if (r.source_found) {
-    const source = el("button", { className: "source", type: "button" }, `“${r.source_quote}”`);
-    source.setAttribute("aria-label", `Show in notes: ${r.source_quote}`);
-    source.onclick = () => select(index, "notes");
-    card.append(source);
-  } else {
-    card.append(el("p", { className: "warning" }, "The AI's quote is not in your notes. Check this one yourself before using it."));
-  }
+function quoteButton(r, index) {
+  const source = el("button", { className: "source", type: "button" }, `“${r.source_quote}”`);
+  source.setAttribute("aria-label", `Show in notes: ${r.source_quote}`);
+  source.onclick = () => select(index, "notes");
+  return source;
+}
+
+const badQuote = () =>
+  el("p", { className: "warning" }, "The AI's quote is not in your notes. Check this one yourself before using it.");
+
+// Everything that stays hidden until a row is opened.
+function detailsOf(r, questionLabel, questions) {
+  const parts = [el("p", {}, r.description)];
   for (const { question, quote } of r.answers) {
-    card.append(el("div", { className: "said" }, el("p", { className: "hint" }, question), el("p", {}, el("strong", {}, "Client said"), `“${quote}”`)));
+    parts.push(el("div", { className: "said" }, el("p", { className: "hint" }, question), el("p", {}, el("strong", {}, "Client said"), `“${quote}”`)));
   }
-  if (r.questions.length) card.append(listBlock("Ask the client", r.questions));
-  if (r.minor_questions.length) card.append(listBlock("Small details to settle later", r.minor_questions));
-  if (r.test) card.append(el("div", {}, el("strong", {}, "How to test it"), r.test));
-  if (r.dependencies.length) card.append(listBlock("Depends on", r.dependencies));
+  if (questions.length) parts.push(listBlock(questionLabel, questions));
+  if (r.test) parts.push(el("div", {}, el("strong", {}, "How to test it"), r.test));
+  if (r.minor_questions.length) parts.push(listBlock("Small details to settle later", r.minor_questions));
+  if (r.dependencies.length) parts.push(listBlock("Depends on", r.dependencies));
+  return parts;
+}
+
+// Rows share a name, so the browser closes one when another opens.
+function row(summary, body) {
+  const details = el("details", {}, summary, el("div", { className: "body" }, ...body));
+  details.setAttribute("name", "requirement");
+  return details;
+}
+
+function drawRow(r, index) {
+  const summary = el("summary", {}, el("h3", {}, r.title));
+  if (r.questions.length) summary.append(el("p", { className: "first-question" }, r.questions[0]));
+  if (!r.source_found) summary.append(el("p", { className: "first-question" }, "The quote could not be found. Check this one."));
+  const quote = r.source_found ? quoteButton(r, index) : badQuote();
+  const card = row(summary, [quote, ...detailsOf(r, "Also ask", r.questions.slice(1))]);
+  card.className = `card ${r.dropped ? "dropped" : ""}`;
+  card.dataset.req = index;
   return card;
+}
+
+function drawConflict(conflict, requirements) {
+  const sides = requirements.flatMap((r, index) => (conflict.requirement_titles.includes(r.title) ? [{ r, index }] : []));
+  const versus = el("div", { className: "versus" });
+  sides.forEach(({ r, index }, i) => {
+    if (i) versus.append(el("span", {}, "vs"));
+    const quote = r.source_found ? quoteButton(r, index) : badQuote();
+    quote.dataset.req = index;
+    versus.append(quote);
+  });
+  const details = row(
+    el("summary", {}, el("span", { className: "more" }, "Details")),
+    sides.map(({ r }) => el("div", { className: "side" }, el("h3", {}, r.title), ...detailsOf(r, "Also ask", r.questions))),
+  );
+  return el("article", { className: "card" },
+    versus,
+    el("p", { className: "why" }, conflict.explanation),
+    el("p", { className: "settle" }, "Which of these should we build?"),
+    details);
+}
+
+// The three totals under the headline. Selecting one jumps to its section.
+function drawCounts(totals) {
+  const buttons = GROUPS.filter((g) => g.many).map(({ status, one, many }) => {
+    const total = totals[status];
+    const button = el("button", { type: "button", className: status, disabled: !total }, el("strong", {}, String(total)), total === 1 ? one : many);
+    button.onclick = () => {
+      const heading = document.querySelector(`#group-${status} h2`);
+      heading.focus({ preventScroll: true });
+      scrollToView($(`group-${status}`), "start");
+    };
+    return button;
+  });
+  $("counts").replaceChildren(...buttons);
 }
 
 function headlineFor({ ready_count: ready, total_count: total }) {
   if (!total) return "No requirements found in these notes";
-  if (ready === total) return total === 1 ? "The one requirement is ready to build" : `All ${total} requirements are ready to build`;
-  return `${ready} of ${total} ${total === 1 ? "requirement is" : "requirements are"} ready to build`;
+  if (ready === total) return total === 1 ? "The one item is ready to build" : `All ${total} items are ready to build`;
+  return `${ready} of ${total} items ${ready === 1 ? "is" : "are"} ready to build`;
 }
 
-function showResults(analysis) {
+function showResults(analysis, path) {
   current = analysis;
+  currentPath = path;
   $("start").hidden = true;
   $("results").hidden = false;
   $("headline").textContent = headlineFor(analysis);
   $("copy").hidden = !analysis.open_items.length;
   $("copy").textContent = "Copy questions for the client";
 
+  const totals = {};
   const groups = GROUPS.map(({ status, heading }) => {
-    const cards = analysis.requirements.flatMap((r, i) => (statusOf(r) === status ? [drawCard(r, i)] : []));
+    const cards =
+      status === "clash"
+        ? analysis.conflicts.map((c) => drawConflict(c, analysis.requirements))
+        : analysis.requirements.flatMap((r, i) => (statusOf(r) === status ? [drawRow(r, i)] : []));
+    totals[status] = cards.length;
     if (!cards.length) return null;
-    const group = el("section", { className: `group ${status}` }, el("h2", {}, el("span", {}, heading)));
-    if (status === "clash") group.append(...analysis.conflicts.map((c) => el("p", {}, c.explanation)));
-    group.append(...cards);
-    return group;
+    const title = el("h2", { tabIndex: -1 }, el("span", {}, heading));
+    return el("section", { className: `group ${status}`, id: `group-${status}` }, title, ...cards);
   });
+  drawCounts(totals);
   if (analysis.skipped_lines.length) {
     groups.push(
       el("section", { className: "group ask" },
@@ -171,8 +252,9 @@ function showResults(analysis) {
   drawText($("paper"), analysis.notes, analysis.requirements);
   drawText($("replies-paper"), analysis.replies ?? "", analysis.requirements);
   $("replies-block").hidden = !analysis.replies;
+  toggleNotes(false);
   drawRound(analysis);
-  $("past-select").value = analysis.id;
+  $("past-select").value = analysis.id || "";
   window.scrollTo(0, 0);
   $("headline").focus({ preventScroll: true });
 }
@@ -217,7 +299,7 @@ async function loadSample(file, target, errorBox) {
   }
 }
 
-$("sample").onclick = () => loadSample("statements_401k.txt", "notes", "error");
+$("sample").onclick = () => (location.hash = "example-1");
 
 $("form").onsubmit = async (event) => {
   event.preventDefault();
@@ -255,21 +337,33 @@ function drawRound(analysis) {
   toggleReplies(false);
   $("replies").value = "";
   showError("", "replies-error");
-  $("round").hidden = !analysis.previous_id;
-  $("round").replaceChildren("Updated with the client's replies. ", el("a", { href: `#${analysis.previous_id}` }, "See the round before"));
+  const example = exampleNumber();
+  $("saved").hidden = !example;
+  const before = example === 2 ? "example-1" : analysis.previous_id;
+  $("round").hidden = !analysis.replies;
+  $("round").replaceChildren("Updated with the client's replies. ");
+  if (before) $("round").append(el("a", { href: `#${before}` }, "See the round before"));
   // The sample replies only make sense for the 401(k) sample.
   $("sample-replies").hidden = !analysis.notes.startsWith("Meeting notes: retirement statements refresh");
 }
 
-$("sample-replies").onclick = () => loadSample("statements_401k.replies.txt", "replies", "replies-error");
+$("sample-replies").onclick = async () => {
+  await loadSample("statements_401k.replies.txt", "replies", "replies-error");
+  sampleReplies = $("replies").value;
+};
 
 $("replies-form").onsubmit = async (event) => {
   event.preventDefault();
   showError("", "replies-error");
+  // The example with its own sample replies is saved too, so it needs no AI.
+  if (exampleNumber() === 1 && sampleReplies && $("replies").value === sampleReplies) {
+    location.hash = "example-2";
+    return;
+  }
   $("update").disabled = true;
   $("update").textContent = "Reading the replies…";
   try {
-    const next = await post(`/analyses/${current.id}/replies`, { replies: $("replies").value });
+    const next = await post(`${currentPath}/replies`, { replies: $("replies").value });
     location.hash = next.id;
     loadPast();
   } catch (error) {
@@ -290,7 +384,7 @@ async function loadPast() {
       return el("option", { value: a.id }, `${when}, ${a.ready_count} of ${a.total_count} ready${a.previous_id ? ", after replies" : ""}`);
     });
     $("past-select").replaceChildren(el("option", { value: "" }, "Choose one"), ...options);
-    $("past-select").value = current?.id ?? "";
+    $("past-select").value = current?.id || "";
     $("past").hidden = !past.length;
   } catch {
     $("past").hidden = true; // the rest of the page still works without this list
@@ -299,13 +393,20 @@ async function loadPast() {
 
 $("past-select").onchange = (event) => (location.hash = event.target.value);
 
+// 1 or 2 when the address asks for the saved example, otherwise null.
+function exampleNumber() {
+  const match = /^#example-(\d+)$/.exec(location.hash);
+  return match && Number(match[1]);
+}
+
 // The part of the address after # says which analysis to show.
 async function openFromAddress() {
   const id = location.hash.slice(1);
   if (!id) return showStart();
   try {
-    const analysis = await api(`/analyses/${encodeURIComponent(id)}`);
-    if (location.hash.slice(1) === id) showResults(analysis); // ignore it if they moved on already
+    const path = exampleNumber() ? `/example/${exampleNumber()}` : `/analyses/${encodeURIComponent(id)}`;
+    const analysis = await api(path);
+    if (location.hash.slice(1) === id) showResults(analysis, path); // ignore it if they moved on already
   } catch (error) {
     showStart();
     showError(error.message);

@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session, selectinload
 from app.analyzer import AIFailedError, MissingKeyError, analyze_notes, read_replies
 from app.checks import check_requirement
 from app.database import MissingDatabaseError, get_db
-from app.limits import ai_allowance, can_see, remember_visitor, visitor_of
+from app.example import load_example
+from app.limits import ai_allowance, can_see, network_of, remember_visitor, visitor_of
 from app.models import AnalysisRow, RequirementRow
 from app.rounds import apply_replies, describe_for_ai
 from app.schemas import Analysis, AnalysisIn, AnalysisSummary, NotesIn, RepliesIn
 
-MAX_LENGTH = 20_000  # characters, roughly 3,000 words. Keeps each AI call cheap.
+MAX_LENGTH = 6_000  # characters, roughly 1,000 words. Keeps each AI call cheap.
 
 logger = logging.getLogger("uvicorn.error")
 app = FastAPI(title="Requirements Assistant")
@@ -85,11 +86,24 @@ def create_analysis(body: NotesIn, request: Request, response: Response, db: Ses
     """Notes in, checked and saved requirements out."""
     notes = clean(body.notes, "notes")
     visitor = remember_visitor(request, response)
-    with ai_allowance(db, visitor):
+    with ai_allowance(db, visitor, network_of(request)):
         db.rollback()  # hand the connection back while we wait for the AI
         result = analyze_notes(notes)
     checked = [check_requirement(draft, notes, result.conflicts) for draft in result.requirements]
     return save(db, checked, result.conflicts, notes=notes, visitor=visitor)
+
+
+def next_round(before: Analysis, previous_id: int | None, body: RepliesIn, request, response, db) -> Analysis:
+    replies = clean(body.replies, "replies")
+    base = AnalysisIn(requirements=before.requirements, conflicts=before.conflicts)
+    visitor = remember_visitor(request, response)
+    with ai_allowance(db, visitor, network_of(request)):
+        db.rollback()  # hand the connection back while we wait for the AI
+        result = read_replies(describe_for_ai(base, replies))
+    requirements, conflicts = apply_replies(base, replies, result)
+    return save(
+        db, requirements, conflicts, notes=before.notes, replies=replies, previous_id=previous_id, visitor=visitor
+    )
 
 
 @app.post("/analyses/{analysis_id}/replies", status_code=201)
@@ -97,15 +111,25 @@ def add_replies(
     analysis_id: int, body: RepliesIn, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> Analysis:
     """Client replies in, a new round out. The earlier round is kept as it was."""
-    replies = clean(body.replies, "replies")
-    row = find_analysis(analysis_id, request, db)
-    notes, before = row.notes, AnalysisIn.model_validate(row)
-    visitor = remember_visitor(request, response)
-    with ai_allowance(db, visitor):
-        db.rollback()
-        result = read_replies(describe_for_ai(before, replies))
-    requirements, conflicts = apply_replies(before, replies, result)
-    return save(db, requirements, conflicts, notes=notes, replies=replies, previous_id=analysis_id, visitor=visitor)
+    before = Analysis.model_validate(find_analysis(analysis_id, request, db))
+    return next_round(before, analysis_id, body, request, response, db)
+
+
+@app.get("/example/{number}")
+def get_example(number: int) -> Analysis:
+    """The saved example. Uses no AI and no database, so it works even when a limit is reached."""
+    example = load_example(number)
+    if example is None:
+        raise HTTPException(404, "There is no saved example with that number.")
+    return example
+
+
+@app.post("/example/{number}/replies", status_code=201)
+def add_example_replies(
+    number: int, body: RepliesIn, request: Request, response: Response, db: Session = Depends(get_db)
+) -> Analysis:
+    """Lets a visitor try their own replies on the example. The result is saved as theirs."""
+    return next_round(get_example(number), None, body, request, response, db)
 
 
 @app.get("/analyses")

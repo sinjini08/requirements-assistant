@@ -55,7 +55,7 @@ button, a.quiet { font: 700 1rem/1.2 var(--body); border-radius: 8px; padding: 0
 .quiet { background: transparent; color: var(--ink); border: 1px solid #8a96aa; }
 .quiet:hover { background: var(--paper); }
 
-.summary { margin-bottom: 2.25rem; }
+.summary { margin-bottom: 1.75rem; }
 #replies-form { margin-top: 1.5rem; max-width: 46rem; }
 .round { margin-top: 1rem; }
 .round a { color: inherit; }
@@ -65,12 +65,44 @@ aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y:
 .paper mark { cursor: pointer; }
 .paper mark.on { box-shadow: 0 0 0 2px var(--ink); }
 
-.group + .group { margin-top: 2.25rem; }
+.group + .group { margin-top: 1.75rem; }
+.group { scroll-margin: 1rem; }
+.group > h2:focus { outline: none; }
 .group > h2 span { background: var(--tint); border-radius: 3px; padding: 0.1em 0.3em; }
 .group > p { margin-top: 0.75rem; }
-.card { background: var(--paper); border-radius: 8px; padding: 1.2rem 1.3rem; margin-top: 0.85rem; scroll-margin: 1rem; border: 2px solid transparent; }
+.card { background: var(--paper); border-radius: 8px; margin-top: 0.6rem; scroll-margin: 1rem; border: 2px solid transparent; }
 .card.on { border-color: var(--ink); }
-.card > * + * { margin-top: 0.7rem; }
+
+/* One row per requirement. The summary is always visible, the body opens on click. */
+summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; padding: 0.8rem 1.1rem; border-radius: 6px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 0.5rem; height: 0.5rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); grid-column: 2; grid-row: 1; }
+details[open] > summary::after { transform: rotate(-135deg); }
+summary:hover h3, summary:hover .more { text-decoration: underline; }
+.first-question { grid-column: 1; color: var(--soft); margin-top: 0.15rem; }
+.more { font-weight: 700; }
+.body { padding: 0.2rem 1.1rem 1.1rem; }
+.body > * + * { margin-top: 0.7rem; }
+.side + .side { border-top: 1px solid var(--line); padding-top: 0.9rem; margin-top: 1rem; }
+.side > * + * { margin-top: 0.6rem; }
+
+/* A contradiction: two quotes facing each other. */
+.versus { display: flex; align-items: stretch; gap: 0.75rem; padding: 1.1rem 1.1rem 0; }
+.versus .source { flex: 1; font-style: normal; color: var(--ink); background: var(--clash); border-radius: 6px; padding: 0.7rem 0.85rem; }
+.versus .source.on { box-shadow: 0 0 0 2px var(--ink); }
+.versus span { align-self: center; font: 700 1rem var(--display); color: var(--soft); }
+.why, .settle { padding: 0.7rem 1.1rem 0; }
+.settle { font-weight: 700; }
+
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 40rem; margin-top: 1.2rem; }
+.counts button { background: var(--tint); color: var(--ink); border: 0; padding: 0.7rem 0.9rem; text-align: left; font-weight: 400; }
+.counts strong { display: block; font: 700 1.7rem/1.1 var(--display); }
+.counts button:hover:enabled { box-shadow: 0 0 0 2px var(--ink); }
+.counts button:disabled { opacity: 0.55; cursor: default; }
+.saved { margin-bottom: 0.8rem; color: var(--soft); }
+.saved strong { background: var(--ink); color: #fff; border-radius: 4px; padding: 0.15rem 0.5rem; margin-right: 0.4rem; }
+#show-notes { display: none; }
+
 .card ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
 .card li + li { margin-top: 0.3rem; }
 .card strong { display: block; font-size: 0.95rem; }
@@ -81,14 +113,20 @@ aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y:
 .said { border-left: 4px solid var(--ready); padding-left: 0.75rem; }
 .said p + p { margin-top: 0.2rem; }
 .said .hint { overflow-wrap: anywhere; }
-.skipped { list-style-position: inside; }
+.card.skipped { list-style-position: inside; padding: 0.8rem 1.1rem; }
 .warning { background: var(--clash); border-radius: 6px; padding: 0.5rem 0.75rem; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 56rem) {
   .columns { grid-template-columns: minmax(0, 1fr); }
-  aside { position: static; max-height: none; }
+  aside { position: static; max-height: none; display: none; order: -1; }
+  aside.open { display: block; }
+  #show-notes { display: block; margin-bottom: 1.25rem; }
+}
+@media (max-width: 34rem) {
+  .versus { flex-direction: column; gap: 0.4rem; }
+  .counts button { padding: 0.6rem; font-size: 0.9rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .card, .paper mark { transition: border-color 0.15s, box-shadow 0.15s; }

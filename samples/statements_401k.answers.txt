@@ -18,3 +18,26 @@
 #
 # Start below this line, with a blank line between blocks.
 
+NEED:   Show each fee separately, with a plain description
+QUOTE:  every fee on its own line with a plain description
+STATUS: ready
+
+NEED:   Keep every statement for 7 years
+QUOTE:  a copy of every statement kept for 7 years
+STATUS: ready
+
+NEED:   Send statements by email only
+QUOTE:  send every statement by email only
+STATUS: conflict
+
+NEED:   Keep mailing paper to clients who chose it
+QUOTE:  clients who chose paper must keep getting paper
+STATUS: conflict
+
+NEED:   Send statements faster
+QUOTE:  statements need to go out faster
+STATUS: ask
+
+NEED:   Let clients download old statements
+QUOTE:  clients could download old statements from the website
+STATUS: ask

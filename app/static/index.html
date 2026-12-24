@@ -26,7 +26,7 @@
       <p class="lead">Paste notes from a client meeting. You get what is ready to build, what contradicts itself, and what to ask before anyone starts.</p>
       <form id="form">
         <label for="notes">Meeting notes</label>
-        <textarea id="notes" rows="12" maxlength="20000" placeholder="Clients keep calling about fees. Make the statement clearer…"></textarea>
+        <textarea id="notes" rows="12" placeholder="Clients keep calling about fees. Make the statement clearer…"></textarea>
         <p class="error" id="error" role="alert" hidden></p>
         <div class="actions">
           <button class="primary" id="analyze" type="submit">Analyze notes</button>
@@ -39,7 +39,9 @@
     <!-- Screen 2: results -->
     <section id="results" hidden>
       <div class="summary">
+        <p class="saved" id="saved" hidden><strong>Saved example</strong> Made earlier from the sample notes, so it opens instantly.</p>
         <h1 id="headline" tabindex="-1"></h1>
+        <div class="counts" id="counts"></div>
         <div class="actions">
           <button class="primary" id="copy" type="button">Copy questions for the client</button>
           <button class="quiet" id="open-replies" type="button" aria-expanded="false" aria-controls="replies-form">Add client replies</button>
@@ -48,7 +50,7 @@
         <p class="round" id="round" hidden></p>
         <form id="replies-form" hidden>
           <label for="replies">What did the client say?</label>
-          <textarea id="replies" rows="8" maxlength="20000" placeholder="Paste their email or your notes from the call…"></textarea>
+          <textarea id="replies" rows="8" placeholder="Paste their email or your notes from the call…"></textarea>
           <p class="error" id="replies-error" role="alert" hidden></p>
           <div class="actions">
             <button class="primary" id="update" type="submit">Update requirements</button>
@@ -57,9 +59,10 @@
           <p class="hint">Questions they didn't answer stay open.</p>
         </form>
       </div>
+      <button class="quiet" id="show-notes" type="button" aria-expanded="false" aria-controls="notes-panel">Show notes</button>
       <div class="columns">
         <div id="groups"></div>
-        <aside>
+        <aside id="notes-panel">
           <h2>Your notes</h2>
           <p class="hint">Highlighted lines became requirements. Select one to see which.</p>
           <div class="paper" id="paper"></div>
