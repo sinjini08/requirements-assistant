@@ -34,7 +34,8 @@ class AnalysisRow(Base):
 
     @property
     def total_count(self) -> int:
-        return sum(not r.dropped for r in self.requirements)
+        """A contradiction counts once, however many requirements it involves."""
+        return len(self.conflicts) + sum(not r.dropped and not r.has_conflict for r in self.requirements)
 
     @property
     def ready_count(self) -> int:

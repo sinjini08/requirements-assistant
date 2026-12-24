@@ -109,9 +109,18 @@ def test_new_round_is_saved_and_the_old_one_is_unchanged(monkeypatch):
     assert client.get(f"/analyses/{second['id']}").json() == second
 
 
-def test_reply_errors():
+def test_reply_errors(monkeypatch):
     assert client.post("/analyses/999/replies", json={"replies": "hi"}).status_code == 404
-    assert client.post("/analyses/999/replies", json={"replies": "  "}).status_code == 400
+    monkeypatch.setattr(main, "analyze_notes", lambda notes: AIResult(requirements=[draft()], conflicts=[]))
+    number = client.post("/analyses", json={"notes": NOTES}).json()["id"]
+    assert client.post(f"/analyses/{number}/replies", json={"replies": "  "}).status_code == 400
+
+
+def test_a_contradiction_counts_once(monkeypatch):
+    ai = AIResult(requirements=[draft(title="Email"), draft(title="Paper"), draft(title="Other")], conflicts=[CLASH])
+    monkeypatch.setattr(main, "analyze_notes", lambda notes: ai)
+    result = client.post("/analyses", json={"notes": NOTES}).json()
+    assert (result["ready_count"], result["total_count"]) == (1, 2)
 
 
 def test_renaming_a_requirement_keeps_its_open_conflict():

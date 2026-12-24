@@ -14,9 +14,12 @@ from app.models import AnalysisRow
 
 COOKIE = "visitor"
 ONE_YEAR = 60 * 60 * 24 * 365
+HOUR, DAY = timedelta(hours=1), timedelta(days=1)
+EXAMPLE_HINT = "The saved example still works."
 
 lock = threading.Lock()
 running: list[str] = []  # visitors with an AI call in progress
+network_calls: dict[str, list[datetime]] = {}  # when each network used the AI in the last hour
 
 
 def visitor_of(request: Request) -> str | None:
@@ -37,20 +40,47 @@ def can_see(row: AnalysisRow, visitor: str | None) -> bool:
     return row.visitor is None or row.visitor == visitor
 
 
+def network_of(request: Request) -> str:
+    """The visitor's internet address. Railway puts the real one in X-Real-IP."""
+    return request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
+
+
+def limit(name: str, default: int) -> int:
+    return int(os.getenv(name) or default)
+
+
+def check_network(network: str, now: datetime) -> None:
+    """Clearing cookies makes a new visitor, but not a new network. Kept in memory, never saved."""
+    for address in list(network_calls):
+        network_calls[address] = [t for t in network_calls[address] if t > now - HOUR]
+        if not network_calls[address]:
+            del network_calls[address]
+    if len(network_calls.get(network, [])) >= limit("NETWORK_HOURLY_LIMIT", 20):
+        raise HTTPException(429, f"Too many analyses from your network this hour. Try again later. {EXAMPLE_HINT}")
+
+
 @contextmanager
-def ai_allowance(db: Session, visitor: str):
-    """Blocks the AI call if today's limit is used up. Calls still in progress count too."""
-    total_limit = int(os.getenv("DAILY_LIMIT") or 100)
-    visitor_limit = int(os.getenv("VISITOR_DAILY_LIMIT") or 15)
-    since = datetime.now(timezone.utc) - timedelta(days=1)
+def ai_allowance(db: Session, visitor: str, network: str):
+    """Blocks the AI call if a limit is used up. Calls still in progress count too."""
+    now = datetime.now(timezone.utc)
+    count = select(func.count()).select_from(AnalysisRow)
+
+    def used(since: datetime, by_visitor: bool) -> int:
+        query = count.where(AnalysisRow.created_at > since)
+        if by_visitor:
+            return db.scalar(query.where(AnalysisRow.visitor == visitor)) + running.count(visitor)
+        return db.scalar(query) + len(running)
+
     with lock:
-        recent = select(func.count()).select_from(AnalysisRow).where(AnalysisRow.created_at > since)
-        used = db.scalar(recent) + len(running)
-        used_by_visitor = db.scalar(recent.where(AnalysisRow.visitor == visitor)) + running.count(visitor)
-        if used_by_visitor >= visitor_limit:
-            raise HTTPException(429, f"You have used your {visitor_limit} analyses for today. Try again tomorrow.")
-        if used >= total_limit:
-            raise HTTPException(429, "This demo has reached its limit for today. Try again tomorrow.")
+        hourly, daily = limit("VISITOR_HOURLY_LIMIT", 6), limit("VISITOR_DAILY_LIMIT", 15)
+        if used(now - HOUR, True) >= hourly:
+            raise HTTPException(429, f"You have used your {hourly} analyses for this hour. Try again later. {EXAMPLE_HINT}")
+        if used(now - DAY, True) >= daily:
+            raise HTTPException(429, f"You have used your {daily} analyses for today. Try again tomorrow. {EXAMPLE_HINT}")
+        if used(now - DAY, False) >= limit("DAILY_LIMIT", 100):
+            raise HTTPException(429, f"This demo has reached its limit for today. Try again tomorrow. {EXAMPLE_HINT}")
+        check_network(network, now)
+        network_calls.setdefault(network, []).append(now)
         running.append(visitor)
     try:
         yield
