@@ -133,8 +133,11 @@ def ask_ai(prompt: str, text: str, shape: type):
         raise MissingKeyError("No OpenAI key found. Add OPENAI_API_KEY to your .env file.")
 
     model = os.getenv("OPENAI_MODEL") or "gpt-4.1"
-    # 0 keeps answers as steady as possible, which makes scoring fairer. Newer models set their own.
-    settings = {"temperature": 0} if model.startswith("gpt-4") else {}
+    if model.startswith("gpt-4"):
+        settings = {"temperature": 0}  # keeps answers as steady as possible, which makes scoring fairer
+    else:
+        # Newer models refuse a temperature. They think before answering, and "low" keeps that short.
+        settings = {"reasoning_effort": os.getenv("OPENAI_EFFORT") or "low"}
     client = OpenAI(api_key=api_key, timeout=60)
     try:
         reply = client.chat.completions.parse(

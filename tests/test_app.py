@@ -252,3 +252,4 @@ def test_only_older_models_get_a_temperature(monkeypatch):
         analyzer.ask_ai("prompt", "notes", dict)
     assert sent[0]["temperature"] == 0
     assert "temperature" not in sent[1]
+    assert sent[1]["reasoning_effort"] == "low"
