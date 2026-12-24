@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requirements Assistant</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2317233b'/><rect x='3' y='6' width='10' height='4' fill='%23ffe45c'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="name" href="#">Requirements Assistant</a>
+    <label class="past" id="past" hidden>
+      <span>Past analyses</span>
+      <select id="past-select"></select>
+    </label>
+  </header>
+
+  <main>
+    <!-- Screen 1: paste notes -->
+    <section id="start">
+      <h1>Find out what your meeting notes <mark class="ask">don't say</mark></h1>
+      <p class="lead">Paste notes from a client meeting. You get what is ready to build, what contradicts itself, and what to ask before anyone starts.</p>
+      <form id="form">
+        <label for="notes">Meeting notes</label>
+        <textarea id="notes" rows="12" maxlength="20000" placeholder="Clients keep calling about fees. Make the statement clearer…"></textarea>
+        <p class="error" id="error" role="alert" hidden></p>
+        <div class="actions">
+          <button class="primary" id="analyze" type="submit">Analyze notes</button>
+          <button class="quiet" id="sample" type="button">Use sample notes</button>
+        </div>
+        <p class="hint">Use made up notes only. They are sent to OpenAI and saved here. Only this browser can open them again.</p>
+      </form>
+    </section>
+
+    <!-- Screen 2: results -->
+    <section id="results" hidden>
+      <div class="summary">
+        <h1 id="headline" tabindex="-1"></h1>
+        <div class="actions">
+          <button class="primary" id="copy" type="button">Copy questions for the client</button>
+          <button class="quiet" id="open-replies" type="button" aria-expanded="false" aria-controls="replies-form">Add client replies</button>
+          <a class="quiet" href="#">Analyze new notes</a>
+        </div>
+        <p class="round" id="round" hidden></p>
+        <form id="replies-form" hidden>
+          <label for="replies">What did the client say?</label>
+          <textarea id="replies" rows="8" maxlength="20000" placeholder="Paste their email or your notes from the call…"></textarea>
+          <p class="error" id="replies-error" role="alert" hidden></p>
+          <div class="actions">
+            <button class="primary" id="update" type="submit">Update requirements</button>
+            <button class="quiet" id="sample-replies" type="button" hidden>Use sample replies</button>
+          </div>
+          <p class="hint">Questions they didn't answer stay open.</p>
+        </form>
+      </div>
+      <div class="columns">
+        <div id="groups"></div>
+        <aside>
+          <h2>Your notes</h2>
+          <p class="hint">Highlighted lines became requirements. Select one to see which.</p>
+          <div class="paper" id="paper"></div>
+          <div id="replies-block" hidden>
+            <h2>Client replies</h2>
+            <div class="paper" id="replies-paper"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <p class="sr-only" id="announce" role="status"></p>
+  <script src="/app.js"></script>
+</body>
+</html>

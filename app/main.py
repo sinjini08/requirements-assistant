@@ -1,0 +1,135 @@
+"""The web server. Every URL the app answers is defined in this file."""
+
+import logging
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, selectinload
+
+from app.analyzer import AIFailedError, MissingKeyError, analyze_notes, read_replies
+from app.checks import check_requirement
+from app.database import MissingDatabaseError, get_db
+from app.limits import ai_allowance, can_see, remember_visitor, visitor_of
+from app.models import AnalysisRow, RequirementRow
+from app.rounds import apply_replies, describe_for_ai
+from app.schemas import Analysis, AnalysisIn, AnalysisSummary, NotesIn, RepliesIn
+
+MAX_LENGTH = 20_000  # characters, roughly 3,000 words. Keeps each AI call cheap.
+
+logger = logging.getLogger("uvicorn.error")
+app = FastAPI(title="Requirements Assistant")
+
+
+@app.exception_handler(MissingDatabaseError)
+def missing_database(request, error):
+    return JSONResponse({"detail": str(error)}, 503)
+
+
+@app.exception_handler(SQLAlchemyError)
+def database_failed(request, error):
+    # Log only the kind of error: the full text can include the client's notes.
+    logger.error("Database call failed: %s", type(error).__name__)
+    return JSONResponse({"detail": "Could not reach the database. Check DATABASE_URL and try again."}, 503)
+
+
+@app.get("/health")
+def health():
+    """Tells us (and later, the cloud host) that the app is running."""
+    return {"status": "ok"}
+
+
+def clean(text: str, name: str) -> str:
+    text = text.replace("\x00", "").strip()  # PostgreSQL cannot store the \x00 character
+    if not text:
+        raise HTTPException(400, f"The {name} are empty. Paste some {name} first.")
+    if len(text) > MAX_LENGTH:
+        raise HTTPException(400, f"The {name} are too long. The limit is {MAX_LENGTH:,} characters.")
+    return text
+
+
+@app.exception_handler(MissingKeyError)
+def missing_key(request, error):
+    return JSONResponse({"detail": str(error)}, 503)
+
+
+@app.exception_handler(AIFailedError)
+def ai_failed(request, error):
+    logger.error("AI call failed: %r", error.__cause__)  # the real reason, for debugging
+    return JSONResponse({"detail": str(error)}, 502)
+
+
+def find_analysis(analysis_id: int, request: Request, db: Session) -> AnalysisRow:
+    row = db.get(AnalysisRow, analysis_id)
+    if row is None or not can_see(row, visitor_of(request)):
+        raise HTTPException(404, "There is no analysis with that number.")
+    return row
+
+
+def save(db: Session, requirements, conflicts, **details) -> Analysis:
+    row = AnalysisRow(
+        conflicts=[c.model_dump() for c in conflicts],
+        requirements=[RequirementRow(**r.model_dump()) for r in requirements],
+        **details,
+    )
+    db.add(row)
+    db.commit()  # saves the analysis and all its requirements together, or nothing at all
+    return Analysis.model_validate(row)
+
+
+@app.post("/analyses", status_code=201)
+def create_analysis(body: NotesIn, request: Request, response: Response, db: Session = Depends(get_db)) -> Analysis:
+    """Notes in, checked and saved requirements out."""
+    notes = clean(body.notes, "notes")
+    visitor = remember_visitor(request, response)
+    with ai_allowance(db, visitor):
+        db.rollback()  # hand the connection back while we wait for the AI
+        result = analyze_notes(notes)
+    checked = [check_requirement(draft, notes, result.conflicts) for draft in result.requirements]
+    return save(db, checked, result.conflicts, notes=notes, visitor=visitor)
+
+
+@app.post("/analyses/{analysis_id}/replies", status_code=201)
+def add_replies(
+    analysis_id: int, body: RepliesIn, request: Request, response: Response, db: Session = Depends(get_db)
+) -> Analysis:
+    """Client replies in, a new round out. The earlier round is kept as it was."""
+    replies = clean(body.replies, "replies")
+    row = find_analysis(analysis_id, request, db)
+    notes, before = row.notes, AnalysisIn.model_validate(row)
+    visitor = remember_visitor(request, response)
+    with ai_allowance(db, visitor):
+        db.rollback()
+        result = read_replies(describe_for_ai(before, replies))
+    requirements, conflicts = apply_replies(before, replies, result)
+    return save(db, requirements, conflicts, notes=notes, replies=replies, previous_id=analysis_id, visitor=visitor)
+
+
+@app.get("/analyses")
+def list_analyses(request: Request, db: Session = Depends(get_db)) -> list[AnalysisSummary]:
+    """This visitor's 50 most recent analyses, newest first."""
+    visitor = visitor_of(request)
+    if not visitor:
+        return []
+    query = (
+        select(AnalysisRow)
+        .where(AnalysisRow.visitor == visitor)
+        .options(selectinload(AnalysisRow.requirements))  # fetch the requirements in one go
+        .order_by(AnalysisRow.id.desc())
+        .limit(50)
+    )
+    return [AnalysisSummary.model_validate(row) for row in db.scalars(query)]
+
+
+@app.get("/analyses/{analysis_id}")
+def get_analysis(analysis_id: int, request: Request, db: Session = Depends(get_db)) -> Analysis:
+    return Analysis.model_validate(find_analysis(analysis_id, request, db))
+
+
+# The web page. This comes last so it doesn't hide the addresses above.
+HERE = Path(__file__).parent
+app.mount("/samples", StaticFiles(directory=HERE.parent / "samples"))
+app.mount("/", StaticFiles(directory=HERE / "static", html=True))

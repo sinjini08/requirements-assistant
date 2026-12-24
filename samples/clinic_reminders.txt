@@ -1,0 +1,19 @@
+Meeting notes: appointment reminders
+Client: a made up group of four medical clinics
+Present: Nadia (Practice Manager), Owen (Front Desk Lead), Dr. Shah
+
+Nadia: about 1 in 6 patients don't show up. That is the whole reason for this project.
+
+They want a text message sent to every patient 48 hours before the appointment. Owen thinks a second reminder closer to the time would help too.
+
+Patients should be able to reply to the text to cancel. When someone cancels, the slot should open up again in the booking system right away.
+
+Dr. Shah was firm that the message must not mention the reason for the visit, only the clinic name, date and time.
+
+Owen said a lot of their patients don't speak English well, so the reminders need to work for them too.
+
+Nadia first asked for a weekly report of missed appointments. Later in the meeting she changed it to monthly, split by clinic.
+
+Any patient who has asked not to be texted should get a phone call from the front desk instead.
+
+Owen spilled coffee on the agenda. Budget comes up at the next meeting.

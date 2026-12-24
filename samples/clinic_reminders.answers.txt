@@ -1,0 +1,56 @@
+# Your answer key for clinic_reminders.txt
+#
+# Write one block for each thing the client needs. Lines starting with # are ignored.
+#
+#   NEED:   what they want, in your own words
+#   QUOTE:  a few words copied exactly from the notes, so the script can find the place
+#   STATUS: ready     (clear enough to build)
+#           ask       (you would have to ask the client something first)
+#           conflict  (it contradicts something else in the notes)
+#   ASK:    what you would ask. Leave this line out if the status is ready.
+#
+# An example, from a made up bakery meeting:
+#
+#   NEED:   Let customers order cakes online
+#   QUOTE:  order cakes on the website
+#   STATUS: ask
+#   ASK:    How many days ahead do they have to order?
+#
+# Start below this line, with a blank line between blocks.
+
+NEED:   Notify all patients by text 48 hours before each of their appointments
+QUOTE:  text message sent to every patient 48 hours before the appointment
+STATUS: ready
+
+NEED:   A second reminder closer to the appointment
+QUOTE:  a second reminder closer to the time
+STATUS: ask
+ASK:    How much closer to the time should it be?
+
+NEED:   Let patients cancel by replying to the reminder text
+QUOTE:  reply to the text to cancel
+STATUS: ask
+ASK:    How long before the appointment can they still cancel? What happens if they don't show up?
+
+NEED:   Open the slot in the booking system immediately when someone cancels
+QUOTE:  the slot should open up again in the booking system right away
+STATUS: ready
+
+NEED:   Texts mention only the clinic name, date and time, and never reveal the reason for the visit
+QUOTE:  the message must not mention the reason for the visit, only the clinic name, date and time
+STATUS: ask
+ASK:    Should the message also mention the cancellation policy? Should it say who the appointment is with?
+
+NEED:   Reminders work in all languages, by being translated or having an option to translate
+QUOTE:  the reminders need to work for them too
+STATUS: ask
+ASK:    How do we know when to translate a message? What is each patient's preferred language?
+
+NEED:   A monthly report of missed appointments, split by clinic
+QUOTE:  she changed it to monthly, split by clinic
+STATUS: ready
+
+NEED:   Patients who opt out of texts are reminded by a phone call from the front desk
+QUOTE:  should get a phone call from the front desk instead
+STATUS: ask
+ASK:    How long before the appointment should the call be made? How do we know whether a patient prefers text or a call?

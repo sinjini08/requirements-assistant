@@ -1,0 +1,6 @@
+fastapi==0.168.4
+openai==3.76.1
+psycopg[binary]==3.3.11
+python-dotenv==1.2.4
+SQLAlchemy==2.1.10
+uvicorn==0.58.0

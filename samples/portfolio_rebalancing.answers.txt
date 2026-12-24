@@ -1,0 +1,54 @@
+# Your answer key for portfolio_rebalancing.txt
+#
+# Write one block for each thing the client needs. Lines starting with # are ignored.
+#
+#   NEED:   what they want, in your own words
+#   QUOTE:  a few words copied exactly from the notes, so the script can find the place
+#   STATUS: ready     (clear enough to build)
+#           ask       (you would have to ask the client something first)
+#           conflict  (it contradicts something else in the notes)
+#   ASK:    what you would ask. Leave this line out if the status is ready.
+#
+# An example, from a made up bakery meeting:
+#
+#   NEED:   Let customers order cakes online
+#   QUOTE:  order cakes on the website
+#   STATUS: ask
+#   ASK:    How many days ahead do they have to order?
+#
+# Start below this line, with a blank line between blocks.
+
+NEED:   Check every portfolio each night and flag any whose mix has drifted from its target
+QUOTE:  check every portfolio each night and flag any that have drifted too far from their target mix
+STATUS: ask
+ASK:    How much drift is acceptable, and beyond what point should it raise a flag?
+
+NEED:   Tom wants trades to go through automatically even when a portfolio is flagged
+QUOTE:  the trades should just go through automatically
+STATUS: conflict
+ASK:    Should we go with Tom or with Ruth? What is the limit for trades to go through automatically, and beyond what point is it high risk?
+
+NEED:   Ruth wants trades on a flagged portfolio to be approved first
+QUOTE:  No trade goes out unless an advisor has approved it
+STATUS: conflict
+ASK:    Should we go with Tom or with Ruth?
+
+NEED:   Download the list of suggested trades as a CSV file to load into the order system
+QUOTE:  list of suggested trades to download as a CSV file
+STATUS: ready
+
+NEED:   Never suggest selling the stocks a client has asked to keep
+QUOTE:  Those stocks must be left out of any suggested trade
+STATUS: ask
+ASK:    Should a list of these stocks be made and sent to a department? If so, to whom, or will they work it out among themselves?
+
+NEED:   Keep a record of who approved each trade and when
+QUOTE:  a record of who approved each trade and when
+STATUS: ready
+
+NEED:   A dashboard that is easy to use for the older advisors
+QUOTE:  The dashboard should be easy to use for the older advisors
+STATUS: ask
+ASK:    Is this only changes to a current dashboard, or something new?
+
+# The mobile app is left out on purpose: Elena set it aside until next year, so it is not a need.

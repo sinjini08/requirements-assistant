@@ -1,0 +1,20 @@
+# Your answer key for statements_401k.txt
+#
+# Write one block for each thing the client needs. Lines starting with # are ignored.
+#
+#   NEED:   what they want, in your own words
+#   QUOTE:  a few words copied exactly from the notes, so the script can find the place
+#   STATUS: ready     (clear enough to build)
+#           ask       (you would have to ask the client something first)
+#           conflict  (it contradicts something else in the notes)
+#   ASK:    what you would ask. Leave this line out if the status is ready.
+#
+# An example, from a made up bakery meeting:
+#
+#   NEED:   Let customers order cakes online
+#   QUOTE:  order cakes on the website
+#   STATUS: ask
+#   ASK:    How many days ahead do they have to order?
+#
+# Start below this line, with a blank line between blocks.
+
